@@ -3,3 +3,4 @@
 .summary>.history-table{display:block;overflow-x:auto}.history-table table{border-collapse:collapse;width:100%;font-size:13px}.history-table th,.history-table td{text-align:left;padding:10px;border-bottom:1px solid #e5ece3;white-space:nowrap}
 
 .sheet-result{font-size:13px;font-weight:700}.sheet-result:empty{display:none}.sheet-result.preview-error{color:#9a4a2a;font-weight:500}
+.cost-sheet .sheet-edit.has-error{outline:2px solid #bb3028;outline-offset:-2px}.cost-sheet .sheet-edit.has-error.selected{outline:3px solid #bb3028}.sheet-live-error{display:block;padding:3px 7px 6px;color:#a1372d;font-size:12px}.sheet-live-error[hidden]{display:none}.cost-sheet .sheet-edit input[readonly]{cursor:cell}
