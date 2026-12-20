@@ -4,6 +4,19 @@ Este paquete prepara una instalación nueva con MySQL/MariaDB. No crea una base 
 cuenta automáticamente ni publica el sitio: esos pasos se hacen desde Hostinger.
 Usá un sitio o subdominio destinado al juego para no reemplazar archivos de otro sitio.
 
+## Despliegue desde GitHub en `public_html`
+
+Si hPanel despliega el repositorio completo dentro de `public_html`, la raíz del
+repositorio incluye `index.php`, que redirige al juego en `public/`. El archivo
+`.htaccess` restringe el acceso web a `src`, `config`, `database`, `scripts`, `var`
+y otras carpetas internas. Después de desplegar, comprobá que la página principal
+abre el juego y que las rutas privadas devuelven 403 o 404. Estas reglas requieren
+que el servidor procese `.htaccess` y `mod_rewrite`; si no lo hace, no guardes datos
+reales en esa instalación hasta corregir la carpeta pública o la configuración.
+La opción más aislada sigue siendo configurar `public/` como raíz web, con el resto
+del proyecto fuera de ella. Git no incluye `config/database.local.php`: crealo o
+configurá la conexión de base de datos en el servidor como se indica abajo.
+
 ## 1. Crear la base de datos
 
 En hPanel, entrá al sitio, abrí **Bases de datos** y creá una base MySQL y su usuario.

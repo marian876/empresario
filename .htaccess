@@ -1,0 +1,6 @@
+# Cuando el repositorio completo se despliega en la carpeta web, solo public/ sirve el juego.
+# Las reglas bloquean HTTP, sin impedir que PHP lea los archivos privados localmente.
+RewriteEngine On
+RewriteRule ^(?:src|config|database|scripts|tests|tools|var|dist|node_modules)(?:/|$) - [F,L,NC]
+RewriteRule (^|/)\.(?:git(?:ignore|attributes)?|env(?:\.[^/]*)?)(?:/|$) - [F,L,NC]
+RewriteRule ^(?:README\.md|INSTALACION_HOSTINGER\.md|PLAN_TECNICO_FASE_1\.md|package(?:-lock)?\.json)$ - [F,L,NC]

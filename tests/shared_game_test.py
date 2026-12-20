@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert 'Tanda iniciada' in act('bakery',action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
         post(recovered,'group.php',csrf=token(recovered),action='student_login',code=code,name='Ana',password='alumno123')
         pending=json.loads(get(recovered,'index.php?state=1'));assert pending['bakery_job']['minutes']==75 and pending['units']==0 and pending['equipment']['whisk']
-        recovered_sheet=get(recovered,'index.php?place=costs');assert 'Valor pendiente: G. 29.985' in recovered_sheet and 'Depreciación total de utensilios y equipos' in recovered_sheet
+        recovered_sheet=get(recovered,'index.php?place=costs');assert 'Valor pendiente: Gs. 29.985' in recovered_sheet and 'Depreciación total de utensilios y equipos' in recovered_sheet
         post(recovered,'index.php?place=bakery',place='bakery',action='clock_speed',speed=3600)
         time.sleep(1.4);act('map',action='tick')
         act('bakery',action='clock_speed',speed=600)

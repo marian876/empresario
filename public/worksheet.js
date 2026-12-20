@@ -1,5 +1,5 @@
 import { assessWorksheet } from './worksheet-calc.mjs?v=20261220-celdas2';
-import { canInsertReference, insertAt, referenceRange, functionSuggestions } from './worksheet-interaction.mjs?v=20261220-referencias';
+import { canInsertReference, insertAt, referenceRange, functionSuggestions, formatSheetMoney, parseSheetValue, nextFormulaIndex } from './worksheet-interaction.mjs?v=20261220-formato';
 
 const bar = document.querySelector('#formula-bar'), label = document.querySelector('#cell-label');
 if (bar && label) {
@@ -8,15 +8,14 @@ if (bar && label) {
   document.querySelectorAll('.cost-sheet tbody tr').forEach(row => {
     const number = row.querySelector('th')?.textContent.trim(), cell = row.querySelector('.sheet-given');
     if (!number || !cell) return;
-    const value = cell.textContent.trim().replace(/^G\.\s*/, '').replaceAll('.', '').replace(',', '.');
-    if (/^-?\d+(?:\.\d+)?$/.test(value)) given['B' + number] = Number(value);
+    const value = parseSheetValue(cell.textContent);
+    if (value !== null) given['B' + number] = value;
   });
   const section = inputs[0]?.closest('section');
   const dirtyNotice = document.createElement('p');
   dirtyNotice.className = 'sheet-status needs-work'; dirtyNotice.hidden = true;
   dirtyNotice.textContent = 'Cambiaste las fórmulas en esta pantalla. Pulsá «Revisar mis fórmulas» para guardarlas y comprobarlas.';
   section?.querySelector('form')?.before(dirtyNotice);
-  const format = new Intl.NumberFormat('es-PY', { maximumFractionDigits: 2 });
   const cells = new Map(); let selected = null, barEditing = false;
   const table = section?.querySelector('.cost-sheet');
   const referenceCells = new Map();
@@ -133,7 +132,7 @@ if (bar && label) {
     for (const input of inputs) {
       const cell = cells.get(input), result = values[input.dataset.cell], serverError = cell.td.querySelector('.sheet-error');
       const editing = cell.editing || (input === selected && barEditing);
-      if (!cell.editing) input.value = result?.error ? '#ERROR' : result ? format.format(result.value) : '';
+      if (!cell.editing) input.value = result?.error ? '#ERROR' : result ? formatSheetMoney(result.value) : '';
       const error = !editing && (result?.error || result?.validationError || serverError?.textContent.trim());
       cell.td.classList.toggle('has-error', !!error);
       input.setAttribute('aria-invalid', error ? 'true' : 'false');
@@ -168,6 +167,13 @@ if (bar && label) {
     if (formula !== cell.hidden.value) edited(input, formula);
     else { if (selected === input) bar.value = formula; recalculate(); }
   }
+  function moveCell(direction, pendingFirst = false) {
+    if (!selected) return;
+    const current = selected; finishEdit(current); hideSuggestions(); clearReferences();
+    const formulas = inputs.map(input => cells.get(input).hidden.value);
+    const target = nextFormulaIndex(formulas, inputs.indexOf(current), direction, pendingFirst);
+    inputs[target]?.focus();
+  }
   inputs.forEach(input => {
     input.addEventListener('focus', () => select(input));
     input.addEventListener('pointerup', event => { if (event.pointerType === 'touch' && !cells.get(input).editing) { select(input); bar.focus(); } });
@@ -182,7 +188,8 @@ if (bar && label) {
     input.addEventListener('keydown', event => {
       const cell = cells.get(input);
       if (suggestionKey(event, input)) return;
-      if (event.key === 'Enter') { event.preventDefault(); finishEdit(input); return; }
+      if (event.key === 'Enter') { event.preventDefault(); moveCell(event.shiftKey ? -1 : 1, !event.shiftKey); return; }
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); moveCell(event.key === 'ArrowDown' ? 1 : -1); return; }
       if (event.key === 'Escape' && cell.editing) { event.preventDefault(); finishEdit(input, true); return; }
       if (cell.editing) return;
       if (event.key === 'F2') { event.preventDefault(); beginEdit(input, cell.hidden.value); return; }
@@ -196,7 +203,11 @@ if (bar && label) {
   bar.addEventListener('blur', () => { barEditing = false; hideSuggestions(); clearReferences(); recalculate(); });
   bar.addEventListener('input', () => { if (selected) { edited(selected, bar.value); updateSuggestions(bar); } });
   bar.addEventListener('click', () => updateSuggestions(bar));
-  bar.addEventListener('keydown', event => { if (suggestionKey(event, bar)) return; if (event.key === 'Enter' && selected) { event.preventDefault(); selected.focus(); } });
+  bar.addEventListener('keydown', event => {
+    if (suggestionKey(event, bar)) return;
+    if (event.key === 'Enter' && selected) { event.preventDefault(); moveCell(event.shiftKey ? -1 : 1, !event.shiftKey); }
+    else if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && selected) { event.preventDefault(); moveCell(event.key === 'ArrowDown' ? 1 : -1); }
+  });
   window.addEventListener('pageshow', recalculate);
   recalculate();
 }

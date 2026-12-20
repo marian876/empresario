@@ -25,3 +25,21 @@ export function functionSuggestions(formula, caret) {
     { name:'SUM', help:'Equivalente en inglés de SUMA.', syntax:'SUM(número1; [número2]; …)' }
   ].filter(item => item.name.startsWith(word)).map(item => ({...item, start, end:caret}));
 }
+
+const guaraniFormat = new Intl.NumberFormat('es-PY', { maximumFractionDigits: 2 });
+export function formatSheetMoney(value) { return 'Gs. ' + guaraniFormat.format(value); }
+export function parseSheetValue(text) {
+  const value = text.trim().replace(/^Gs?\.\s*/i, '').replaceAll('.', '').replace(',', '.');
+  return /^-?\d+(?:\.\d+)?$/.test(value) ? Number(value) : null;
+}
+// Enter prioriza la próxima fórmula vacía; las flechas recorren las celdas en orden.
+export function nextFormulaIndex(formulas, current, direction, pendingFirst = false) {
+  if (!formulas.length || current < 0 || current >= formulas.length) return current;
+  if (pendingFirst && direction > 0) {
+    for (let step = 1; step < formulas.length; step++) {
+      const index = (current + step) % formulas.length;
+      if (!formulas[index].trim()) return index;
+    }
+  }
+  return Math.max(0, Math.min(formulas.length - 1, current + direction));
+}
