@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/GameProgress.php';require __DIR__.'/../src/GameConfig.php';require __DIR__.'/../src/MarketRules.php';require __DIR__.'/../src/ProductionPlanning.php';require __DIR__.'/../src/WorksheetCalculator.php';require __DIR__.'/../src/MakerWorld.php';require __DIR__.'/../src/MakerWorldAuto.php';
 use BusinessTycoon\{GameStore,GameProgress,GameConfig,MarketRules,MakerWorld,MakerWorldAuto};
-session_start();$store=null;$tx=false;$created=null;$moved=null;$attached=false;
+session_start();require __DIR__.'/../src/StudentAccess.php';$store=null;$tx=false;$created=null;$moved=null;$attached=false;
 try{
  if($_SERVER['REQUEST_METHOD']!=='POST')throw new DomainException('Operación no disponible.');
  $action=(string)($_POST['action']??'');if(!in_array($action,['download','attach'],true))throw new DomainException('Operación no disponible.');

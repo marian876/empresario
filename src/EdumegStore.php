@@ -4,6 +4,7 @@ namespace BusinessTycoon;
 use DomainException;
 use PDO;
 require_once __DIR__.'/Database.php';
+require_once __DIR__.'/EdumegPromotion.php';
 
 /** Relaciona identidades estables de EduMeg con partidas sin mezclar cuentas anteriores. */
 final class EdumegStore
@@ -24,6 +25,7 @@ final class EdumegStore
         $course=$source['course']??null;$rows=$source['students']??null;
         $cid=filter_var($course['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);$title=trim((string)($course['name']??''));
         if($classId<=0||!$cid||$title===''||mb_strlen($title)>191||!is_array($rows)||count($rows)>5000)throw new DomainException('Los datos del curso de EduMeg no son válidos.');
+        if(EdumegPromotion::destination($title)===null)throw new DomainException('Solo se pueden importar cursos de primero y segundo de Educación Media; los demás quedan excluidos.');
         $valid=[];$emails=[];foreach($rows as $item){
             if(!is_array($item))throw new DomainException('EduMeg devolvió un alumno inválido.');
             $id=filter_var($item['id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
@@ -73,5 +75,10 @@ final class EdumegStore
     public function rosterFor(int $classId):array
     {
         $q=$this->db->prepare("SELECT edumeg_student_id,full_name,email,student_id FROM {$this->roster} WHERE classroom_id=? ORDER BY full_name");$q->execute([$classId]);return $q->fetchAll(PDO::FETCH_ASSOC);
+    }
+    public function courseFor(int $classId):?array
+    {
+        $q=$this->db->prepare("SELECT edumeg_course_id,course_name FROM {$this->courses} WHERE classroom_id=?");$q->execute([$classId]);
+        $row=$q->fetch(PDO::FETCH_ASSOC);return $row?:null;
     }
 }

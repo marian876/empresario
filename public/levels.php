@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/GameProgress.php';require __DIR__.'/../src/GameConfig.php';require __DIR__.'/../src/MarketRules.php';require __DIR__.'/../src/ProductionPlanning.php';require __DIR__.'/../src/WorksheetCalculator.php';require __DIR__.'/../src/ShopSimulation.php';require __DIR__.'/../src/BakeryPause.php';require_once __DIR__.'/../src/PrintLevel.php';require_once __DIR__.'/../src/CityClock.php';
 use BusinessTycoon\{EconomicEngine,GameStore,GameProgress,GameConfig,MarketRules,BakeryPause,PrintLevel,BusinessFinance,CityClock};
-session_start();$store=null;$transaction=false;
+session_start();require __DIR__.'/../src/StudentAccess.php';$store=null;$transaction=false;
 try{
  if(isset($_SESSION['student_id'])){$store=new GameStore();if($_SERVER['REQUEST_METHOD']==='POST'){$store->begin();$transaction=true;}$payload=$store->load((int)$_SESSION['student_id']);if($payload===null)throw new DomainException('No encontramos la partida.');GameProgress::restore($_SESSION,$payload);$settings=$store->classSettings((int)$_SESSION['student_class_id']);}
  else $settings=['level2_enabled'=>true,'bakery_running'=>true];

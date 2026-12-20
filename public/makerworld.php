@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/GameProgress.php';require __DIR__.'/../src/MakerWorld.php';
 use BusinessTycoon\{GameStore,GameProgress,MakerWorld};
-session_start();
+session_start();require __DIR__.'/../src/StudentAccess.php';
 try{
  if(isset($_SESSION['student_id'])){
   $store=new GameStore();$payload=$store->load((int)$_SESSION['student_id']);if($payload===null)throw new DomainException('No encontramos tu partida.');GameProgress::restore($_SESSION,$payload);

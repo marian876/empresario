@@ -28,7 +28,7 @@ use BusinessTycoon\PrintLevel;
 use BusinessTycoon\BakeryClock;
 use BusinessTycoon\CityClock;
 use BusinessTycoon\ShoppingCart;
-session_start();
+session_start();require __DIR__.'/../src/StudentAccess.php';
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && !isset($_GET['place']) && !isset($_GET['state'])) {
     header('Location: world.php', true, 302); exit;
 }

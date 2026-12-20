@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/GameProgress.php';require __DIR__.'/../src/GameConfig.php';require __DIR__.'/../src/MarketRules.php';require __DIR__.'/../src/ProductionPlanning.php';require __DIR__.'/../src/WorksheetCalculator.php';require __DIR__.'/../src/PrintLevel.php';require __DIR__.'/../src/MakerWorld.php';
 use BusinessTycoon\{GameStore,GameProgress,GameConfig,MarketRules,MakerWorld};
-session_start();$store=null;$tx=false;$created=null;
+session_start();require __DIR__.'/../src/StudentAccess.php';$store=null;$tx=false;$created=null;
 try {
  if(isset($_SESSION['student_id'])){
   $store=new GameStore();if($_SERVER['REQUEST_METHOD']==='POST'){$store->begin();$tx=true;}
