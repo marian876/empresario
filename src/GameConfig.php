@@ -16,14 +16,14 @@ final class GameConfig
     public static function equipment(): array
     {
         return [
-            'bowl'=>['name'=>'Bol para mezclar','price'=>30000,'required'=>true],
-            'tray'=>['name'=>'Bandeja para horno','price'=>38000,'required'=>true],
-            'spatula'=>['name'=>'Espátula de repostería','price'=>26000,'required'=>false],
-            'mitts'=>['name'=>'Guantes para horno','price'=>15000,'required'=>false],
-            'scale'=>['name'=>'Balanza de cocina','price'=>57000,'required'=>false],
-            'whisk'=>['name'=>'Batidor manual','price'=>17000,'required'=>false],
-            'mixer'=>['name'=>'Batidora eléctrica','price'=>143000,'required'=>false],
-            'pot'=>['name'=>'Olla para preparaciones adicionales','price'=>65000,'required'=>false],
+            'bowl'=>['name'=>'Bol para mezclar','price'=>30000,'life_batches'=>2000,'required'=>true],
+            'tray'=>['name'=>'Bandeja para horno','price'=>38000,'life_batches'=>500,'required'=>true],
+            'spatula'=>['name'=>'Espátula de repostería','price'=>26000,'life_batches'=>1000,'required'=>false],
+            'mitts'=>['name'=>'Guantes para horno','price'=>15000,'life_batches'=>500,'required'=>false],
+            'scale'=>['name'=>'Balanza de cocina','price'=>57000,'life_batches'=>1500,'required'=>false],
+            'whisk'=>['name'=>'Batidor manual','price'=>17000,'life_batches'=>1000,'required'=>false],
+            'mixer'=>['name'=>'Batidora eléctrica','price'=>143000,'life_batches'=>1500,'required'=>false],
+            'pot'=>['name'=>'Olla para preparaciones adicionales','price'=>65000,'life_batches'=>1500,'required'=>false],
         ];
     }
     public const PACKAGING_PER_BATCH = 5000;

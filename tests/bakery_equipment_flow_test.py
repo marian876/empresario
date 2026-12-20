@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
   post('bakery',action='staff_update',staff='separate')
   for key in ['harina_basica','azucar_basica','manteca_basica']:buy('market',action='materials',choice=key)
   post('costs',action='plan_update',recipe='standard',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica',oven='basic',staff='separate',method='mixer',use_scale='1',use_spatula='1',use_mitts='1')
-  sheet=post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17')
+  sheet=post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15+B18',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
   assert 'Planilla completa y correcta' in sheet and '45 minutos' in sheet and 'G. 18.000' in sheet and 'G. 2.500' in sheet and 'G. 8.500' in sheet
   post('bakery',action='clock_speed',speed=0)
   result=post('bakery',action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')

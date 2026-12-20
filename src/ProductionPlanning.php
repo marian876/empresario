@@ -37,13 +37,25 @@ final class ProductionPlanning
         $costs=array_column($rows,'cost');$power=$ovens[$oven]['energy']+$methods[$method]['electricity'];$packaging=GameConfig::PACKAGING_PER_BATCH;$cleaning=GameConfig::CLEANING_PER_BATCH;$energy=$power+$packaging+$cleaning;
         $asset=['amount'=>$ovens[$oven]['price']];foreach($state['assets']??[] as $owned)if(($owned['asset']??'')===$ovens[$oven]['name']){$asset=$owned;break;}
         $depreciation=OvenDepreciation::quote($asset);
-        $signature=hash('sha256',json_encode([$recipe,$choices,$oven,$costs,$energy,$depreciation['base'],$depreciation['life'],$staff,$productionLabor,$salesLabor,$openings,$method,$tools],JSON_THROW_ON_ERROR));
-        return compact('recipe','oven','choices','rows','costs','energy','power','packaging','cleaning','staff','method','tools','minutes','productionLabor','depreciation','salesLabor','openings','available','signature');
+        // Se proyectan los utensilios necesarios o seleccionados, más todos los ya comprados.
+        // El juego reparte la capacidad del equipamiento disponible entre las tandas.
+        $equipmentDepreciation=[];$equipmentAssets=[];
+        foreach(GameConfig::equipment() as $key=>$item){
+            $owned=null;foreach($state['assets']??[] as $candidate)if(($candidate['asset']??'')===$item['name']){$owned=$candidate;break;}
+            $included=$owned!==null || $item['required'] || $key===$methods[$method]['equipment'] || !empty($tools[$key]);
+            $quote=OvenDepreciation::quote($owned??['amount'=>$item['price']],$item['life_batches']);
+            if(!$included)$quote['amount']=0;
+            $equipmentDepreciation[$key]=$quote+['name'=>$item['name'],'included'=>$included,'owned'=>$owned!==null];
+            if($owned!==null)$equipmentAssets[$item['name']]=$quote['life'];
+        }
+        $equipmentAmounts=array_column($equipmentDepreciation,'amount');
+        $signature=hash('sha256',json_encode([$recipe,$choices,$oven,$costs,$energy,$depreciation['base'],$depreciation['life'],$equipmentAmounts,$staff,$productionLabor,$salesLabor,$openings,$method,$tools],JSON_THROW_ON_ERROR));
+        return compact('recipe','oven','choices','rows','costs','energy','power','packaging','cleaning','staff','method','tools','minutes','productionLabor','depreciation','equipmentDepreciation','equipmentAmounts','equipmentAssets','salesLabor','openings','available','signature');
     }
 
     public static function ready(array $description, ?array $worksheet): bool
     {
         if(!$description['available']||!$worksheet||empty($worksheet['validation']['valid'])||($worksheet['signature']??'')!==$description['signature'])return false;
-        return WorksheetCalculator::validate($worksheet['formulae']??[],$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'])['valid'];
+        return WorksheetCalculator::validate($worksheet['formulae']??[],$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'],$description['equipmentAmounts'])['valid'];
     }
 }

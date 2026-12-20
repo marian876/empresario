@@ -54,11 +54,12 @@ with tempfile.TemporaryDirectory() as temp:
         act('bakery',action='staff_update',staff='separate')
         for choice in ['harina_basica','azucar_basica','manteca_basica']:buy('market',action='materials',choice=choice)
         act('costs',action='plan_update',recipe='standard',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica',oven='basic',staff='separate',use_scale='1',use_spatula='1',use_mitts='1')
-        act('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17')
+        act('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15+B18',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
         act('bakery',action='clock_speed',speed=0)
         assert 'Tanda iniciada' in act('bakery',action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
         post(recovered,'group.php',csrf=token(recovered),action='student_login',code=code,name='Ana',password='alumno123')
         pending=json.loads(get(recovered,'index.php?state=1'));assert pending['bakery_job']['minutes']==75 and pending['units']==0 and pending['equipment']['whisk']
+        recovered_sheet=get(recovered,'index.php?place=costs');assert 'Valor pendiente: G. 29.985' in recovered_sheet and 'Depreciación total de utensilios y equipos' in recovered_sheet
         post(recovered,'index.php?place=bakery',place='bakery',action='clock_speed',speed=3600)
         time.sleep(1.4);act('map',action='tick')
         act('bakery',action='clock_speed',speed=600)

@@ -19,7 +19,7 @@ for($i=0;$i<1001;$i++){$v=$u->produce('p'.$i,'g',1,['harina'=>1],0,null,0,false,
 eq($u->snapshot()['assets'][0]['depreciation']['accumulated'],1001,'límite del valor comprado');
 $d=OvenDepreciation::quote(['amount'=>522000]);eq($d['amount'],522,'activos antiguos comienzan sin gasto retroactivo');
 $plan=GameConfig::defaultPlan();$desc=ProductionPlanning::describe($plan,MarketRules::catalog(),GameConfig::ovens(),['materials'=>[],'assets'=>[]]);
-$f=['B5'=>'=SUMA(B2:B4)','B15'=>'=B16/B17','B8'=>'=SUMA(B5:B7)+B15','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9'];
-$check=fn($form)=>WorksheetCalculator::validate($form,$desc['costs'],$desc['energy'],10,$desc['productionLabor'],$desc['salesLabor'],$desc['openings'],$desc['depreciation']);
+$f=['B5'=>'=SUMA(B2:B4)','B15'=>'=B16/B17','B18'=>'=SUMA(B19:B26)','B8'=>'=SUMA(B5:B7)+B15+B18','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9'];
+$check=fn($form)=>WorksheetCalculator::validate($form,$desc['costs'],$desc['energy'],10,$desc['productionLabor'],$desc['salesLabor'],$desc['openings'],$desc['depreciation'],$desc['equipmentAmounts']);
 eq($check($f)['valid'],true,'planilla incluye fórmula de depreciación');$f['B8']='=SUMA(B5:B7)';eq($check($f)['valid'],false,'no omitir depreciación en lote');
 echo "Depreciación, caja, inventario, ventas y vida útil: correctos\n";
