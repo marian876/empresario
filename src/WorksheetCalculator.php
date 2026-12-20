@@ -114,4 +114,62 @@ final class WorksheetCalculator
         }
         return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
     }
+    /** Planilla de estimación ordenada por dependencias: primero los datos y subtotales. */
+    public static function validatePlan(array $formulae, array $description): array
+    {
+        $d=$description['depreciation'];$amounts=$description['equipmentAmounts'];
+        if(count($amounts)!==8)throw new DomainException('Los datos de equipos no están completos.');
+        $cells=['B2'=>$description['costs'][0],'B3'=>$description['costs'][1],'B4'=>$description['costs'][2],
+            'B6'=>$description['energy'],'B7'=>$description['productionLabor'],'B8'=>$d['base'],'B9'=>$d['life'],
+            'B21'=>10,'B23'=>$description['salesLabor'],'B24'=>$description['openings']];
+        $equipmentRefs=[];foreach(array_values($amounts) as $i=>$amount){$ref='B'.(11+$i);$cells[$ref]=$amount;$equipmentRefs[]=$ref;}
+        $total=array_sum($description['costs'])+$description['energy']+$description['productionLabor']+$d['amount']+array_sum($amounts);
+        $targets=[
+            'B5'=>[['B2','B3','B4'],array_sum($description['costs'])],
+            'B10'=>[['B8','B9'],$d['amount']],
+            'B19'=>[$equipmentRefs,array_sum($amounts)],
+            'B20'=>[['B5','B6','B7','B10','B19'],$total],
+            'B22'=>[['B20','B21'],$total/10],
+            'B25'=>[['B20','B23','B24'],$total+$description['salesLabor']*$description['openings']],
+            'B26'=>[['B25','B21'],($total+$description['salesLabor']*$description['openings'])/10],
+        ];
+        $results=[];$errors=[];
+        foreach($targets as $cell=>[$refs,$expected]){
+            try{
+                $value=self::evaluate((string)($formulae[$cell]??''),$cells);sort($refs);
+                if($value['references']!==$refs)throw new DomainException('Revisá qué celdas utilizaste.');
+                if(abs($value['value']-$expected)>0.000001)throw new DomainException('El resultado no coincide; revisá la operación.');
+                $cells[$cell]=$value['value'];$results[$cell]=$value['value'];
+            }catch(DomainException $e){$errors[$cell]=$e->getMessage();}
+        }
+        return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
+    }
+
+    public static function migrateActual(?array $worksheet): ?array
+    {
+        if(!$worksheet || ($worksheet['layout']??1)===2)return $worksheet;
+        $map=['B5'=>'B5','B8'=>'B10','B9'=>'B11','B10'=>'B12','B15'=>'B8','B18'=>'B9'];$new=[];
+        foreach(($worksheet['formulae']??[]) as $cell=>$formula){
+            if(!isset($map[$cell])||!is_string($formula))continue;
+            $new[$map[$cell]]=preg_replace_callback('/(?<![A-Za-z0-9_])(\$?[Bb]\$?)([0-9]+)(?![0-9])/u',static function($m)use($map){$key='B'.$m[2];return isset($map[$key])?$m[1].substr($map[$key],1):$m[0];},$formula);
+        }
+        $worksheet['legacy_formulae']=$worksheet['formulae']??[];$worksheet['formulae']=$new;$worksheet['layout']=2;
+        return $worksheet;
+    }
+
+    public static function validateActual(array $formulae, array $costs, int $indirect, int $units, int $labor, int $ovenDepreciation, int $equipmentDepreciation): array
+    {
+        if(count($costs)!==3||$units<=0)throw new DomainException('Los datos del lote no están completos.');
+        $cells=['B2'=>$costs[0],'B3'=>$costs[1],'B4'=>$costs[2],'B6'=>$indirect,'B7'=>$labor,'B8'=>$ovenDepreciation,'B9'=>$equipmentDepreciation,'B11'=>$units];
+        $total=array_sum($costs)+$indirect+$labor+$ovenDepreciation+$equipmentDepreciation;
+        $targets=['B5'=>[['B2','B3','B4'],array_sum($costs)],'B10'=>[['B5','B6','B7','B8','B9'],$total],'B12'=>[['B10','B11'],$total/$units]];
+        $results=[];$errors=[];foreach($targets as $cell=>[$refs,$expected]){
+            try{$value=self::evaluate((string)($formulae[$cell]??''),$cells);sort($refs);
+                if($value['references']!==$refs)throw new DomainException('Revisá qué celdas utilizaste.');
+                if(abs($value['value']-$expected)>0.000001)throw new DomainException('El resultado no coincide; revisá la operación.');
+                $cells[$cell]=$value['value'];$results[$cell]=$value['value'];
+            }catch(DomainException $e){$errors[$cell]=$e->getMessage();}
+        }return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
+    }
+
 }

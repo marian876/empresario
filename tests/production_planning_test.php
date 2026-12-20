@@ -17,6 +17,13 @@ verify($description['available']&&$description['costs']===[84,0,0],'costo promed
 $formulae=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7+B15+B18','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9','B15'=>'=B16/B17','B18'=>'=SUMA(B19:B26)'];
 $sheet=['formulae'=>$formulae,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulae,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'],$description['equipmentAmounts'])];
 verify(ProductionPlanning::ready($description,$sheet),'se acepta la planilla anterior validada');
+$migrated=ProductionPlanning::migrateWorksheet($sheet,$description);
+verify(($migrated['layout']??0)===2 && $migrated['formulae']['B10']==='=B8/B9' && $migrated['formulae']['B19']==='=SUMA(B11:B18)' && $migrated['formulae']['B20']==='=B5+B6+B7+B10+B19','traduce fórmulas y referencias anteriores');
+verify($migrated['legacy_formulae']===$formulae && ProductionPlanning::ready($description,$migrated),'conserva fórmulas originales y aprobación');
+$partial=$sheet;$partial['formulae']['B8']='=B5-B6+B7';$partial['validation']['valid']=false;
+$converted=ProductionPlanning::migrateWorksheet($partial,$description);
+verify(isset($converted['legacy_formulae']) && empty($converted['validation']['valid']) && !ProductionPlanning::ready($description,$converted),'no aprueba fórmulas anteriores incompletas');
+
 $other=$plan;$other['staff']='separate';verify(!ProductionPlanning::ready(ProductionPlanning::describe($other,$catalog,$ovens,$state),$sheet),'cambio de equipo invalida la planilla');
 $state['materials']['Ingredientes']=['quantity'=>9,'value'=>76];
 verify(!ProductionPlanning::ready(ProductionPlanning::describe($plan,$catalog,$ovens,$state),$sheet),'cambio de existencias invalida la planilla');

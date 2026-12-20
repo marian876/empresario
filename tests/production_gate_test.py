@@ -56,12 +56,14 @@ with tempfile.TemporaryDirectory() as sessions:
         before = state()
         assert 'Antes de cocinar' in post('bakery', **recipe)
         assert state() == before, 'un envío directo sin planilla no debe alterar la partida'
-        invalid = post('costs', action='practice_plan', B5='=B2+B3', B8='=B5+B6+B7+B15+B18', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
+        invalid = post('costs', action='practice_plan', B5='=B2+B3', B20='=B5+B6+B7+B10+B19', B22='=B20/B21', B25='=B20+B23*B24', B26='=B25/B21', B10='=B8/B9', B19='=SUMA(B11:B18)')
         assert 'Revisá' in invalid
         assert 'Antes de cocinar' in post('bakery', **recipe)
         assert state() == before
-        valid = post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7+B15+B18', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
+        valid = post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B20='=B5+B6+B7+B10+B19', B22='=B20/B21', B25='=B20+B23*B24', B26='=B25/B21', B10='=B8/B9', B19='=SUMA(B11:B18)')
         assert 'Planilla completa y correcta' in valid
+        legacy = post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7+B15+B18', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
+        assert 'Planilla completa y correcta' in legacy and 'name="B20"' in legacy
         before=state()
         assert 'deben coincidir' in post('bakery', **(recipe | {'harina':'harina_selecta'}))
         assert state() == before
@@ -70,13 +72,22 @@ with tempfile.TemporaryDirectory() as sessions:
         time.sleep(1.4);post('map',action='tick')
         made=state()
         assert made['units']==10 and made['materials']['harina_basica']==0 and made['materials']['harina_selecta']==1 and made['materials']['azucar_basica']==0
+        actual_page = get('?place=bakery')
+        assert actual_page.index('Depreciación del horno de esta tanda') < actual_page.index('Costo total del lote')
+        lot_id = re.search(r'name="lot" value="([a-f0-9]+)"', actual_page).group(1)
+        actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B10='=SUMA(B5:B9)', B12='=B10/B11')
+        assert '¡Correcto! Las tres fórmulas' in actual
+        old_actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B8='=SUMA(B5:B7)+B15+B18', B10='=B8/B9')
+        assert '¡Correcto! Las tres fórmulas' in old_actual and 'name="B12"' in old_actual
+        invalid_actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B10='=SUMA(B5:B8)', B12='=B10/B11')
+        assert 'Revisá las indicaciones' in invalid_actual
         post('bakery', action='staff_update', staff='separate')
         assert 'equipo contratado debe coincidir' in post('bakery', **recipe)
         post('bakery', action='staff_update', staff='shared')
         post('costs', action='plan_update', recipe='standard', harina='harina_selecta', azucar='azucar_basica', manteca='manteca_basica', oven='basic', use_scale='1',use_spatula='1',use_mitts='1')
         assert 'Antes de cocinar' in post('bakery', **(recipe | {'harina':'harina_selecta'}))
         assert state()['units'] == 10
-        post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7+B15+B18', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17', B18='=SUMA(B19:B26)')
+        post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B20='=B5+B6+B7+B10+B19', B22='=B20/B21', B25='=B20+B23*B24', B26='=B25/B21', B10='=B8/B9', B19='=SUMA(B11:B18)')
         buy('market', action='materials', choice='azucar_basica')
         buy('market', action='materials', choice='manteca_basica')
         assert 'Tanda iniciada' in post('bakery', **(recipe | {'harina':'harina_selecta'}))

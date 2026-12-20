@@ -1,4 +1,4 @@
-import { assessWorksheet } from './worksheet-calc.mjs?v=20261220-celdas2';
+import { assessWorksheet } from './worksheet-calc.mjs?v=20261220-orden2';
 import { canInsertReference, insertAt, referenceRange, functionSuggestions, formatSheetMoney, parseSheetValue, nextFormulaIndex } from './worksheet-interaction.mjs?v=20261220-formato';
 
 const bar = document.querySelector('#formula-bar'), label = document.querySelector('#cell-label');
@@ -128,7 +128,7 @@ if (bar && label) {
   }
   function recalculate() {
     const formulas = Object.fromEntries(inputs.map(input => [input.dataset.cell, cells.get(input).hidden.value]));
-    const values = assessWorksheet(given, formulas);
+    const values = assessWorksheet(given, formulas, inputs[0]?.closest('form')?.dataset.sheetLayout);
     for (const input of inputs) {
       const cell = cells.get(input), result = values[input.dataset.cell], serverError = cell.td.querySelector('.sheet-error');
       const editing = cell.editing || (input === selected && barEditing);

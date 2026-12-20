@@ -53,9 +53,32 @@ final class ProductionPlanning
         return compact('recipe','oven','choices','rows','costs','energy','power','packaging','cleaning','staff','method','tools','minutes','productionLabor','depreciation','equipmentDepreciation','equipmentAmounts','equipmentAssets','salesLabor','openings','available','signature');
     }
 
+    /** Conserva fórmulas anteriores y traduce sus referencias al nuevo orden. */
+    public static function migrateWorksheet(?array $worksheet, array $description): ?array
+    {
+        if(!$worksheet || ($worksheet['layout']??1)===2)return $worksheet;
+        $old=$worksheet['formulae']??[];
+        $mapping=['B5'=>'B5','B8'=>'B20','B9'=>'B21','B10'=>'B22','B11'=>'B23','B12'=>'B24','B13'=>'B25','B14'=>'B26',
+            'B15'=>'B10','B16'=>'B8','B17'=>'B9','B18'=>'B19','B19'=>'B11','B20'=>'B12','B21'=>'B13','B22'=>'B14','B23'=>'B15','B24'=>'B16','B25'=>'B17','B26'=>'B18'];
+        $converted=[];
+        foreach($old as $cell=>$formula){
+            if(!isset($mapping[$cell])||!is_string($formula))continue;
+            $converted[$mapping[$cell]]=preg_replace_callback('/(?<![A-Za-z0-9_])(\$?[Bb]\$?)([0-9]+)(?![0-9])/u',static function($m)use($mapping){
+                $ref='B'.$m[2];if(!isset($mapping[$ref]))return $m[0];
+                return $m[1].substr($mapping[$ref],1);
+            },$formula);
+        }
+        $previousValid=!empty($worksheet['validation']['valid']) && WorksheetCalculator::validate($old,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'],$description['equipmentAmounts'])['valid'];
+        $worksheet['legacy_formulae']=$old;$worksheet['formulae']=$converted;$worksheet['layout']=2;
+        unset($worksheet['validation']);
+        if($previousValid){$worksheet['validation']=WorksheetCalculator::validatePlan($converted,$description);}
+        return $worksheet;
+    }
+
     public static function ready(array $description, ?array $worksheet): bool
     {
+        $worksheet=self::migrateWorksheet($worksheet,$description);
         if(!$description['available']||!$worksheet||empty($worksheet['validation']['valid'])||($worksheet['signature']??'')!==$description['signature'])return false;
-        return WorksheetCalculator::validate($worksheet['formulae']??[],$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'],$description['equipmentAmounts'])['valid'];
+        return WorksheetCalculator::validatePlan($worksheet['formulae']??[],$description)['valid'];
     }
 }
