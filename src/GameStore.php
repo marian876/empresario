@@ -22,6 +22,7 @@ final class GameStore
         if($this->driver==='sqlite'){
             $this->db->exec('CREATE TABLE IF NOT EXISTS classrooms(id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
               CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, classroom_id INTEGER NOT NULL REFERENCES classrooms(id), name TEXT NOT NULL COLLATE NOCASE, password_hash TEXT NOT NULL, game BLOB NOT NULL, summary TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(classroom_id,name));
+              CREATE TABLE IF NOT EXISTS school_accounts(student_id INTEGER PRIMARY KEY REFERENCES students(id),email TEXT NOT NULL COLLATE NOCASE UNIQUE,first_name TEXT NOT NULL,last_name TEXT NOT NULL,full_name TEXT NOT NULL);
               CREATE TABLE IF NOT EXISTS class_settings(classroom_id INTEGER PRIMARY KEY REFERENCES classrooms(id), level2_enabled INTEGER NOT NULL DEFAULT 0, bakery_running INTEGER NOT NULL DEFAULT 0)');
         }else{
             $version=$this->db->query('SELECT version FROM bt_schema_version WHERE version=1')->fetchColumn();
@@ -38,6 +39,7 @@ final class GameStore
     public function createClass(string $name,string $pass): array
     {
         if(!self::validName($name)||!self::validPassword($pass))throw new DomainException('Indicá un nombre de grupo de 2 a 40 caracteres y una contraseña de al menos 8 caracteres.');
+        if(preg_match('/^[23][A-Z]\s+(BATAN|BATIN)$/iD',trim($name))){$q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE UPPER(name)=UPPER(?)");$q->execute([trim($name)]);if($q->fetchColumn())throw new DomainException('Ese curso ya existe. Ingresá con su código y contraseña docente.');}
         $code=strtoupper(bin2hex(random_bytes(4)));
         $q=$this->db->prepare("INSERT INTO {$this->classes}(code,name,password_hash) VALUES(?,?,?)");$q->execute([$code,trim($name),password_hash($pass,PASSWORD_DEFAULT)]);
         return ['id'=>(int)$this->db->lastInsertId(),'code'=>$code,'name'=>trim($name)];
@@ -99,7 +101,8 @@ final class GameStore
     }
     public function leaderboard(int $classId): array
     {
-        $q=$this->db->prepare("SELECT id,name,summary,updated_at FROM {$this->students} WHERE classroom_id=?");$q->execute([$classId]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+        $accounts=$this->driver==='mysql'?'bt_school_accounts':'school_accounts';
+        $q=$this->db->prepare("SELECT s.id,COALESCE(a.full_name,s.name) AS name,s.summary,s.updated_at FROM {$this->students} s LEFT JOIN {$accounts} a ON a.student_id=s.id WHERE s.classroom_id=?");$q->execute([$classId]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
         foreach($rows as &$row)$row['summary']=json_decode($row['summary'],true,512,JSON_THROW_ON_ERROR);unset($row);
         usort($rows,fn($a,$b)=>($b['summary']['sold']??0)<=>($a['summary']['sold']??0) ?: ($b['summary']['income']??0)<=>($a['summary']['income']??0) ?: strcasecmp($a['name'],$b['name']));
         return $rows;

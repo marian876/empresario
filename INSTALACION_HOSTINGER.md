@@ -70,6 +70,16 @@ literales de PHP. El servidor debe tener PHP 8.2 o superior, `pdo_mysql`, `mbstr
 
 ## 4. Comprobar
 
+Para actualizar una instalación anterior, ejecutá también
+`database/004_school_accounts.sql` en su base MySQL. Esta migración agrega tablas y
+no modifica ni borra partidas. El docente crea cada grupo con el nombre del curso,
+por ejemplo `2A BATAN` o `3A BATIN`; entonces aparece en el selector de registro.
+El alumno crea su cuenta con apellidos, nombres, correo institucional, curso y
+contraseña, y luego ingresa con correo y contraseña. Las cuentas creadas antes con
+código de grupo pueden seguir ingresando desde «Acceder a una partida anterior».
+La cuenta local es independiente de EduMeg. Activar la conexión e importar alumnos
+son pasos separados; una cuenta local y otra de EduMeg no se fusionan automáticamente.
+
 Si tenés acceso SSH, desde la carpeta que contiene `src` ejecutá:
 
 ```sh

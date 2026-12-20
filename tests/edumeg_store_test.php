@@ -8,7 +8,7 @@ use BusinessTycoon\EdumegPromotion;
 function checkLink(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
 $file=tempnam(sys_get_temp_dir(),'tycoon-edumeg-');
 try{
- $game=new GameStore($file);$class=$game->createClass('Curso A','docente123');try{$game->registerStudent($class['code'],'~edumeg:11','alumno123',[],[]);throw new RuntimeException('permitió nombre reservado');}catch(DomainException $e){}$class2=$game->createClass('Curso B','docente123');$link=new EdumegStore($file);
+ $game=new GameStore($file);$class=$game->createClass('2A BATAN','docente123');try{$game->registerStudent($class['code'],'~edumeg:11','alumno123',[],[]);throw new RuntimeException('permitió nombre reservado');}catch(DomainException $e){}$class2=$game->createClass('2B BATAN','docente123');$link=new EdumegStore($file);
  $source=['course'=>['id'=>4,'name'=>'1A BATAN'],'students'=>[['id'=>11,'email'=>'ANA@example.test','name'=>'Pérez, Ana','courseId'=>4],['id'=>12,'email'=>'luis@example.test','name'=>'Pérez, Ana','courseId'=>4]]];
  checkLink(EdumegPromotion::destination('1A BATAN')==='2A BATAN' && EdumegPromotion::destination('1A BATIN')==='2A BATIN' && EdumegPromotion::destination('2C BATAN')==='3C BATAN','promueve conservando sección y modalidad');
  foreach(['3A BATAN','Pruebas','Taller','1A PRIMARIA','2C EXTRA'] as $excluded){

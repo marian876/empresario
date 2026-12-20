@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as folder:
   for _ in range(60):
    try:get(teacher,gb+'group.php');break
    except OSError:time.sleep(.05)
-  page=post(teacher,gb+'group.php',csrf=token(teacher),action='create_class',name='Grupo prueba',password='docente123')
+  page=post(teacher,gb+'group.php',csrf=token(teacher),action='create_class',name='2A BATAN',password='docente123')
   assert 'Grupo creado' in page
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_admin_login',link_key='incorrecta')
   assert 'no coincide' in page and '1A BATAN' not in page

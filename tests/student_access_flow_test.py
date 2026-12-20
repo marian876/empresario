@@ -7,7 +7,8 @@ root=Path(__file__).resolve().parent.parent
 with socket.socket() as s:
     s.bind(('127.0.0.1',0)); port=s.getsockname()[1]
 with tempfile.TemporaryDirectory() as folder:
-    env=os.environ.copy(); env.update(BUSINESS_TYCOON_DB_DRIVER='sqlite', BUSINESS_TYCOON_DB=folder+'/game.sqlite')
+    env=os.environ.copy()
+    if env.get('TYCOON_TEST_MYSQL')!='1':env.update(BUSINESS_TYCOON_DB_DRIVER='sqlite', BUSINESS_TYCOON_DB=folder+'/game.sqlite')
     server=subprocess.Popen(['php','-d','session.save_path='+folder,'-S',f'127.0.0.1:{port}','-t',str(root/'public')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     base=f'http://127.0.0.1:{port}/'
     def client(): return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -27,17 +28,25 @@ with tempfile.TemporaryDirectory() as folder:
             except urllib.error.HTTPError as e: assert e.code==401
         for path in ['index.php?place=market','levels.php','printing.php']:
             assert 'group.php?acceso=1' in get(student,path)[0]
-        _,page=post(teacher,'group.php',csrf=token(teacher),action='create_class',name='2A prueba',password='docente123')
+        _,page=post(teacher,'group.php',csrf=token(teacher),action='create_class',name='2A BATAN',password='docente123')
         code=re.search(r'Código para alumnos: <strong>([A-Z0-9]+)',page).group(1)
-        url,page=post(student,'group.php',csrf=token(student),action='student_register',code=code,name='Alumno Prueba',password='alumno123')
+        page=get(student,'group.php')[1]; course=re.search(r'<option value="(\d+)">2A BATAN</option>',page).group(1)
+        form=dict(first_name='Ana María',last_name='Pérez',email='ana@alumnos.sil.edu.py',course_id=course,password='alumno123',password2='alumno123')
+        _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'email':'ana@example.com'}));assert 'correo del colegio' in bad
+        _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'password2':'incorrecto'}));assert 'no coinciden' in bad
+        _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'course_id':'999999'}));assert 'curso disponible' in bad
+        url,page=post(student,'group.php',csrf=token(student),action='school_register',**form)
         assert url.endswith('/world.php') and 'Bienvenido al barrio' in page
+        ranking=json.loads(get(student,'group.php?json=1')[1]);assert ranking['rows'][0]['name']=='Pérez, Ana María'
+        _,bad=post(other,'group.php',csrf=token(other),action='school_register',**form);assert 'Ya existe una cuenta' in bad
         state=json.loads(get(student,'index.php?state=1')[1]);assert state['cash']==1000000
         post(student,'index.php?place=map',place='map',action='start_game')
         post(student,'group.php',csrf=token(student),action='student_logout')
         assert 'group.php?acceso=1' in get(student,'world.php')[0]
-        url,page=post(other,'group.php',csrf=token(other),action='student_login',code=code,name='Alumno Prueba',password='alumno123')
+        _,bad=post(other,'group.php',csrf=token(other),action='school_login',email=form['email'],password='incorrecto');assert 'incorrectos' in bad
+        url,page=post(other,'group.php',csrf=token(other),action='school_login',email=form['email'],password='alumno123')
         assert url.endswith('/world.php') and json.loads(get(other,'index.php?state=1')[1])['onboarding']['status']=='completed'
-        assert 'VISTA DOCENTE' in get(teacher,'group.php')[1]
+        teacher_page=get(teacher,'group.php')[1];assert 'VISTA DOCENTE' in teacher_page and 'Pérez, Ana María' in teacher_page
         print('Acceso obligatorio, cierre de sesión y recuperación de partida: correctos')
     finally:
         server.terminate();server.wait(timeout=5)

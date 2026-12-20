@@ -36,7 +36,8 @@ final class EdumegStore
         }
         $this->db->beginTransaction();
         try{
-            $q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE id=?");$q->execute([$classId]);if(!$q->fetchColumn())throw new DomainException('El grupo no existe.');
+            $q=$this->db->prepare("SELECT name FROM {$this->classes} WHERE id=?");$q->execute([$classId]);$className=$q->fetchColumn();if($className===false)throw new DomainException('El grupo no existe.');
+            if(mb_strtoupper(trim((string)$className),'UTF-8')!==EdumegPromotion::destination($title))throw new DomainException('El grupo de destino debe ser '.EdumegPromotion::destination($title).' para importar '.$title.'. No se importó ningún alumno.');
             $q=$this->db->prepare("SELECT edumeg_course_id,classroom_id FROM {$this->courses} WHERE edumeg_course_id=? OR classroom_id=?");$q->execute([$cid,$classId]);
             foreach($q->fetchAll(PDO::FETCH_ASSOC) as $link)if((int)$link['edumeg_course_id']!==$cid||(int)$link['classroom_id']!==$classId)throw new DomainException('El curso o el grupo ya están vinculados a otro grupo.');
             $q=$this->db->prepare("SELECT edumeg_course_id,classroom_id FROM {$this->roster} WHERE edumeg_student_id=?");
