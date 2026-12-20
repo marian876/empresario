@@ -14,8 +14,8 @@ $catalog=MarketRules::catalog();$ovens=GameConfig::ovens();$plan=GameConfig::def
 $state=['materials'=>['Ingredientes'=>['quantity'=>12,'value'=>101]]];
 $plan['recipe']='legacy';$description=ProductionPlanning::describe($plan,$catalog,$ovens,$state);
 verify($description['available']&&$description['costs']===[84,0,0],'costo promedio de ingredientes anteriores');
-$formulae=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9'];
-$sheet=['formulae'=>$formulae,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulae,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'])];
+$formulae=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7+B15','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9','B15'=>'=B16/B17'];
+$sheet=['formulae'=>$formulae,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulae,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'])];
 verify(ProductionPlanning::ready($description,$sheet),'se acepta la planilla anterior validada');
 $other=$plan;$other['staff']='separate';verify(!ProductionPlanning::ready(ProductionPlanning::describe($other,$catalog,$ovens,$state),$sheet),'cambio de equipo invalida la planilla');
 $state['materials']['Ingredientes']=['quantity'=>9,'value'=>76];

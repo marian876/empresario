@@ -43,7 +43,7 @@ final class BakeryManager
             if($state['cash']<$description['energy']+$description['productionLabor']){$session['manager']['last']='Falta dinero para la elaboración.';return;}
             $materials=[];foreach($description['choices'] as $choice)$materials[$choice]=1;
             $lotId='manager-'.bin2hex(random_bytes(10));BakeryClock::init($session,$now);
-            $game->produce($lotId,'Galletitas',10,$materials,$description['energy'],null,$description['productionLabor'],true,['measured'=>$description['tools']['scale'],'method'=>$description['method'],'minutes'=>$description['minutes']]);BakeryClock::start($session,$lotId,$description['method'],$description['minutes']);
+            $game->produce($lotId,'Galletitas',10,$materials,$description['energy'],null,$description['productionLabor'],true,['measured'=>$description['tools']['scale'],'method'=>$description['method'],'minutes'=>$description['minutes']],$oven['name']);BakeryClock::start($session,$lotId,$description['method'],$description['minutes']);
             $session['manager']['last']='Inició una tanda; estará disponible cuando termine la preparación.';return;
         }
         if($where==='bakery'){ShopSimulation::move($session,'shop',$now);$session['manager']['last']='Envió al trabajador al puesto.';return;}

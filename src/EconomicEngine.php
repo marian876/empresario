@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace BusinessTycoon;
 
 use DomainException;
+require_once __DIR__.'/OvenDepreciation.php';
 
 /** Motor de una empresa. Los importes son guaraníes enteros y las cantidades unidades enteras. */
 final class EconomicEngine
@@ -109,8 +110,9 @@ final class EconomicEngine
             $index=null;foreach($s['assets'] as $i=>$item)if($item['asset']===$asset){$index=$i;break;}
             if($index===null)throw new DomainException('No tenés ese equipo.');
             $cost=$s['assets'][$index]['amount'];$proceeds=intdiv($cost,5)*4+intdiv(($cost%5)*4,5);
+            $book=max(0,$cost-(int)($s['assets'][$index]['depreciation']['accumulated']??0));
             $s['cash']=$this->add($s['cash'],$proceeds);array_splice($s['assets'],$index,1);
-            return ['proceeds'=>$proceeds,'book_value'=>$cost,'asset_result'=>$proceeds-$cost,'cash'=>$s['cash']];
+            return ['proceeds'=>$proceeds,'book_value'=>$book,'asset_result'=>$proceeds-$book,'cash'=>$s['cash']];
         },null);
     }
 
@@ -128,15 +130,15 @@ final class EconomicEngine
         }, $activityId);
     }
 
-    public function produce(string $requestId, string $product, int $quantity, array $materials, int $indirect, ?string $activityId = null, int $labor = 0, bool $pending = false, array $preparation = []): array
+    public function produce(string $requestId, string $product, int $quantity, array $materials, int $indirect, ?string $activityId = null, int $labor = 0, bool $pending = false, array $preparation = [], ?string $depreciatedAsset = null): array
     {
         $this->positive($quantity);
         if (trim($product) === '' || !$materials || $indirect < 0 || $labor < 0) throw new DomainException('Datos de producción inválidos.');
         foreach ($materials as $name => $amount) if (!is_string($name) || $name === '' || !is_int($amount) || $amount <= 0) throw new DomainException('Consumo inválido.');
         $inputs=compact('product', 'quantity', 'materials', 'indirect');
         if($labor>0)$inputs['labor']=$labor; // Conserva la firma de operaciones anteriores.
-        if($pending)$inputs['pending']=true;if($preparation)$inputs['preparation']=$preparation;
-        return $this->execute($requestId, 'production', $inputs, function (&$s) use ($requestId, $product, $quantity, $materials, $indirect, $labor, $pending, $preparation) {
+        if($pending)$inputs['pending']=true;if($preparation)$inputs['preparation']=$preparation;if($depreciatedAsset!==null)$inputs['depreciated_asset']=$depreciatedAsset;
+        return $this->execute($requestId, 'production', $inputs, function (&$s) use ($requestId, $product, $quantity, $materials, $indirect, $labor, $pending, $preparation, $depreciatedAsset) {
             $direct = 0; $consumed = [];
             foreach ($materials as $name => $amount) {
                 $stock = $s['materials'][$name] ?? null;
@@ -145,14 +147,21 @@ final class EconomicEngine
                 $direct = $this->add($direct, $cost); $consumed[$name] = ['quantity' => $amount, 'cost' => $cost];
                 $s['materials'][$name] = ['quantity' => $stock['quantity'] - $amount, 'value' => $stock['value'] - $cost];
             }
+            $depreciation=0;
+            if($depreciatedAsset!==null){
+                $assetIndex=null;foreach($s['assets'] as $i=>$asset)if($asset['asset']===$depreciatedAsset){$assetIndex=$i;break;}
+                if($assetIndex===null)throw new DomainException('Falta el horno para calcular su depreciación.');
+                $quote=OvenDepreciation::quote($s['assets'][$assetIndex]);$depreciation=$quote['amount'];
+                $s['assets'][$assetIndex]['depreciation']=['batches'=>$quote['used']+1,'accumulated'=>$quote['accumulated']+$depreciation];
+            }
             $cashCost=$this->add($indirect,$labor);
             if ($s['cash'] < $cashCost) throw new DomainException('Saldo insuficiente para los costos adicionales y la mano de obra de elaboración.');
             $s['cash'] -= $cashCost;
-            $total = $this->add($this->add($direct, $indirect),$labor);
+            $total = $this->add($this->add($this->add($direct, $indirect),$labor),$depreciation);
             $s['lots'][$requestId] = ['product' => $product, 'quantity' => $quantity, 'value' => $total];
             if($pending)$s['lots'][$requestId]['pending']=true;
             $result=['lot_id' => $requestId, 'quantity' => $quantity, 'direct_cost' => $direct, 'indirect_cost' => $indirect, 'labor_cost' => $labor,
-                'total_cost' => $total, 'unit_cost_rounded' => $this->portion($total, 1, $quantity), 'consumed' => $consumed, 'cash' => $s['cash']];
+                'depreciation_cost'=>$depreciation, 'total_cost' => $total, 'unit_cost_rounded' => $this->portion($total, 1, $quantity), 'consumed' => $consumed, 'cash' => $s['cash']];
             if($preparation)$result['preparation']=$preparation;return $result;
         }, $activityId);
     }

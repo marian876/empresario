@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
   def add(place,action,choice):assert 'al carrito' in post(place,action=action,choice=choice)
   def plan(**tools):
    post('costs',action='plan_update',recipe='standard',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica',oven='basic',staff='separate',method='manual',**tools)
-   return post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9')
+   return post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17')
   for _ in range(40):
    try:get('?place=equipment');break
    except OSError:time.sleep(.05)

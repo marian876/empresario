@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace BusinessTycoon;
 
 use DomainException;
+require_once __DIR__.'/OvenDepreciation.php';
 
 /** Datos de la estimación que debe revisarse antes de preparar un lote. */
 final class ProductionPlanning
@@ -34,13 +35,15 @@ final class ProductionPlanning
             $rows=[['name'=>'Ingredientes anteriores · 10 unidades','cost'=>$cost],['name'=>'Sin ingrediente adicional','cost'=>0],['name'=>'Sin ingrediente adicional','cost'=>0]];
         }
         $costs=array_column($rows,'cost');$power=$ovens[$oven]['energy']+$methods[$method]['electricity'];$packaging=GameConfig::PACKAGING_PER_BATCH;$cleaning=GameConfig::CLEANING_PER_BATCH;$energy=$power+$packaging+$cleaning;
-        $signature=hash('sha256',json_encode([$recipe,$choices,$oven,$costs,$energy,$staff,$productionLabor,$salesLabor,$openings,$method,$tools],JSON_THROW_ON_ERROR));
-        return compact('recipe','oven','choices','rows','costs','energy','power','packaging','cleaning','staff','method','tools','minutes','productionLabor','salesLabor','openings','available','signature');
+        $asset=['amount'=>$ovens[$oven]['price']];foreach($state['assets']??[] as $owned)if(($owned['asset']??'')===$ovens[$oven]['name']){$asset=$owned;break;}
+        $depreciation=OvenDepreciation::quote($asset);
+        $signature=hash('sha256',json_encode([$recipe,$choices,$oven,$costs,$energy,$depreciation['base'],$depreciation['life'],$staff,$productionLabor,$salesLabor,$openings,$method,$tools],JSON_THROW_ON_ERROR));
+        return compact('recipe','oven','choices','rows','costs','energy','power','packaging','cleaning','staff','method','tools','minutes','productionLabor','depreciation','salesLabor','openings','available','signature');
     }
 
     public static function ready(array $description, ?array $worksheet): bool
     {
         if(!$description['available']||!$worksheet||empty($worksheet['validation']['valid'])||($worksheet['signature']??'')!==$description['signature'])return false;
-        return WorksheetCalculator::validate($worksheet['formulae']??[],$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'])['valid'];
+        return WorksheetCalculator::validate($worksheet['formulae']??[],$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'])['valid'];
     }
 }

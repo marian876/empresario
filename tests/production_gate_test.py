@@ -56,11 +56,11 @@ with tempfile.TemporaryDirectory() as sessions:
         before = state()
         assert 'Antes de cocinar' in post('bakery', **recipe)
         assert state() == before, 'un envío directo sin planilla no debe alterar la partida'
-        invalid = post('costs', action='practice_plan', B5='=B2+B3', B8='=B5+B6+B7', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9')
+        invalid = post('costs', action='practice_plan', B5='=B2+B3', B8='=B5+B6+B7+B15', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17')
         assert 'Revisá' in invalid
         assert 'Antes de cocinar' in post('bakery', **recipe)
         assert state() == before
-        valid = post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9')
+        valid = post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7+B15', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17')
         assert 'Planilla completa y correcta' in valid
         before=state()
         assert 'deben coincidir' in post('bakery', **(recipe | {'harina':'harina_selecta'}))
@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as sessions:
         post('costs', action='plan_update', recipe='standard', harina='harina_selecta', azucar='azucar_basica', manteca='manteca_basica', oven='basic', use_scale='1',use_spatula='1',use_mitts='1')
         assert 'Antes de cocinar' in post('bakery', **(recipe | {'harina':'harina_selecta'}))
         assert state()['units'] == 10
-        post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9')
+        post('costs', action='practice_plan', B5='=SUMA(B2:B4)', B8='=B5+B6+B7+B15', B10='=B8/B9', B13='=B8+B11*B12', B14='=B13/B9', B15='=B16/B17')
         buy('market', action='materials', choice='azucar_basica')
         buy('market', action='materials', choice='manteca_basica')
         assert 'Tanda iniciada' in post('bakery', **(recipe | {'harina':'harina_selecta'}))

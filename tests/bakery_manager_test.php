@@ -15,8 +15,8 @@ BakeryPause::sync($s,$game,false,1021);checkManager($s['shop_cycle']['next']===1
 $managed=new EconomicEngine('e','p','r');$managed->contribute('c',1000000);$managed->purchaseAsset('h','Horno sencillo',200000);
 foreach(MarketRules::catalog() as $category=>$group){$id=GameConfig::defaultPlan()[$category];$managed->purchaseMaterial('m-'.$id,$id,1,$group['options'][$id]['price']);}
 $plan=GameConfig::defaultPlan();$plan['use_scale']=$plan['use_spatula']=$plan['use_mitts']=true;$description=ProductionPlanning::describe($plan,MarketRules::catalog(),GameConfig::ovens(),$managed->snapshot());
-$formulas=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9'];
-$sheet=['formulae'=>$formulas,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulas,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'])];
+$formulas=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7+B15','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9','B15'=>'=B16/B17'];
+$sheet=['formulae'=>$formulas,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulas,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'])];
 $m=['manager'=>['enabled'=>true,'budget'=>0,'price'=>14000,'next'=>0],'cost_plan'=>$plan,'plan_worksheet'=>$sheet,'staff'=>'shared','worker'=>['place'=>'bakery'],'oven'=>'basic','equipment'=>['bowl'=>true,'tray'=>true,'spatula'=>true,'mitts'=>true,'scale'=>true,'whisk'=>true]];
 BakeryManager::advance($m,$managed,MarketRules::catalog(),2000);checkManager(count($managed->snapshot()['lots'])===0&&!empty($m['bakery_job']),'el gerente inicia una tanda sin venderla antes de terminar');
 BakeryClock::advance($m,$managed,2008);checkManager(count($managed->snapshot()['lots'])===1,'la tanda termina al pasar el tiempo');

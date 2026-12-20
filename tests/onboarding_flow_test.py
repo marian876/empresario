@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
   a=tick(student);assert a['onboarding']['status']=='pending' and a['city_clock']['minutes']==480 and a['cash']==1000000
   time.sleep(.2);assert tick(student)['city_clock']['minutes']==480
   post(student,'index.php?place=equipment',place='equipment',action='oven',choice='basic');assert tick(student)['cart_count']==0
-  page=post(student,'index.php?place=costs',place='costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=SUMA(B5:B7)',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9');assert '¡Correcto!' in page
+  page=post(student,'index.php?place=costs',place='costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=SUMA(B5:B7)+B15',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17');assert '¡Correcto!' in page
   assert tick(student)['worksheet_ready'] and tick(student)['city_clock']['minutes']==480
   post(other,'group.php',csrf=csrf(other),action='student_login',code=code,name='Ana',password='alumno123');assert tick(other)['onboarding']['status']=='pending' and tick(other)['worksheet_ready']
   a=act(other,'start_game');assert a['onboarding']['status']=='completed' and a['city_clock']['minutes']==480

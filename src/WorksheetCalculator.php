@@ -49,7 +49,7 @@ final class WorksheetCalculator
             if($token===null)throw new DomainException('La fórmula está incompleta.');
             if(is_numeric($token))return (float)$token;
             if(in_array($token,['SUMA','SUM'],true))return $this->sum();
-            if(preg_match('/^B(?:[2-9]|1[0-4])$/',$token))return $this->cell($token);
+            if(preg_match('/^B(?:[2-9]|1[0-7])$/',$token))return $this->cell($token);
             throw new DomainException('Usá las celdas de la columna B que aparecen en la planilla.');
         } finally {$this->depth--;}
     }
@@ -64,22 +64,30 @@ final class WorksheetCalculator
         $sum=0.0;
         do {
             $start=$this->peek();
-            if($start!==null && preg_match('/^B(?:[2-9]|1[0-4])$/',$start) && ($this->tokens[$this->position+1]??null)===':'){
+            if($start!==null && preg_match('/^B(?:[2-9]|1[0-7])$/',$start) && ($this->tokens[$this->position+1]??null)===':'){
                 $this->position+=2;$end=$this->tokens[$this->position++]??'';
-                if(!preg_match('/^B(?:[2-9]|1[0-4])$/',$end) || (int)substr($end,1)<(int)substr($start,1))throw new DomainException('Revisá el rango de celdas de SUMA.');
+                if(!preg_match('/^B(?:[2-9]|1[0-7])$/',$end) || (int)substr($end,1)<(int)substr($start,1))throw new DomainException('Revisá el rango de celdas de SUMA.');
                 for($row=(int)substr($start,1);$row<=(int)substr($end,1);$row++)$sum+=$this->cell('B'.$row);
             }else $sum+=$this->expression();
         }while($this->take(';'));
         if(!$this->take(')'))throw new DomainException('Revisá el cierre de SUMA.');
         return $sum;
     }
-    public static function validate(array $formulae, array $costs, int $indirect, int $units, int $productionLabor=0, ?int $salesLabor=null, int $openings=1): array
+    public static function validate(array $formulae, array $costs, int $indirect, int $units, int $productionLabor=0, ?int $salesLabor=null, int $openings=1, ?array $depreciation=null): array
     {
         if(count($costs)!==3 || $units<=0 || $productionLabor<0 || ($salesLabor!==null && ($salesLabor<0 || $openings<=0)))throw new DomainException('Los datos del lote no están completos.');
         $cells=['B2'=>$costs[0],'B3'=>$costs[1],'B4'=>$costs[2],'B6'=>$indirect,'B7'=>$productionLabor,'B9'=>$units];
-        $total=array_sum($costs)+$indirect+$productionLabor;
+        $total=array_sum($costs)+$indirect+$productionLabor+(int)($depreciation['amount']??0);
         $targets=['B5'=>['B2','B3','B4'],'B8'=>['B5','B6','B7'],'B10'=>['B8','B9']];
         $expected=['B5'=>array_sum($costs),'B8'=>$total,'B10'=>$total/$units];
+        if($depreciation!==null){
+            if(isset($depreciation['base'],$depreciation['life'])){
+                $cells['B16']=$depreciation['base'];$cells['B17']=$depreciation['life'];
+                // Evaluar la fórmula de depreciación antes de la fórmula del costo.
+                $targets=['B5'=>$targets['B5'],'B15'=>['B16','B17'],'B8'=>['B5','B6','B7','B15'],'B10'=>$targets['B10']];
+                $expected['B15']=$depreciation['amount'];
+            } else {$cells['B15']=$depreciation['amount'];$targets['B8'][]='B15';}
+        }
         if($salesLabor!==null){
             $cells['B11']=$salesLabor;$cells['B12']=$openings;
             $targets['B13']=['B8','B11','B12'];$targets['B14']=['B13','B9'];

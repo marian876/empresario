@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
   post('bakery',action='staff_update',staff='separate')
   for key in ['harina_basica','azucar_basica','manteca_basica']:buy('market',action='materials',choice=key)
   post('costs',action='plan_update',recipe='standard',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica',oven='basic',staff='separate',method='mixer',use_scale='1',use_spatula='1',use_mitts='1')
-  sheet=post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9')
+  sheet=post('costs',action='practice_plan',B5='=SUMA(B2:B4)',B8='=B5+B6+B7+B15',B10='=B8/B9',B13='=B8+B11*B12',B14='=B13/B9', B15='=B16/B17')
   assert 'Planilla completa y correcta' in sheet and '45 minutos' in sheet and 'G. 18.000' in sheet and 'G. 2.500' in sheet and 'G. 8.500' in sheet
   post('bakery',action='clock_speed',speed=0)
   result=post('bakery',action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
@@ -44,6 +44,6 @@ with tempfile.TemporaryDirectory() as tmp:
   final=state();assert final['units']==10 and final['bakery_job'] is None
   assert 'Vender horno usado por G. 417.600' in get('?place=equipment')
   sold=post('equipment',action='sell_equipment',choice='oven');assert '417.600 G.' in sold
-  after=state();assert after['oven'] is None and after['cash']==final['cash']+417600 and after['profit']==-104400 and after['units']==10
+  after=state();assert after['oven'] is None and after['cash']==final['cash']+417600 and after['profit']==-103878 and after['units']==10
   print('Compras, batidora, planilla y reloj de producción: correctos')
  finally:server.terminate();server.wait(timeout=5)
