@@ -1,0 +1,99 @@
+<?php
+declare(strict_types=1);
+namespace BusinessTycoon;
+
+use DomainException;
+
+/** Pequeño evaluador de fórmulas aritméticas, sin ejecutar código del usuario. */
+final class WorksheetCalculator
+{
+    private array $tokens=[];
+    private int $position=0;
+    private array $references=[];
+    private int $depth=0;
+    private function __construct(private array $cells) {}
+
+    public static function evaluate(string $formula, array $cells): array
+    {
+        $formula=mb_strtoupper(trim($formula),'UTF-8');
+        if (strlen($formula)>150 || !str_starts_with($formula,'=')) throw new DomainException('Comenzá la fórmula con =.');
+        $expression=substr($formula,1);$tokens=[];$offset=0;
+        while ($offset<strlen($expression)) {
+            if (!preg_match('/\G\s*(\$?[A-Z]+\$?[0-9]+|SUMA|SUM|[0-9]+(?:\.[0-9]+)?|[()+*\/:;\-])\s*/A', $expression, $match, 0, $offset)) throw new DomainException('La fórmula contiene un símbolo o función que todavía no se admite.');
+            $tokens[]=str_replace('$','',$match[1]);$offset+=strlen($match[0]);
+            if(count($tokens)>80) throw new DomainException('La fórmula es demasiado larga.');
+        }
+        $parser=new self($cells);$parser->tokens=$tokens;$value=$parser->expression();
+        if($parser->position!==count($tokens) || !is_finite($value)) throw new DomainException('Revisá la estructura de la fórmula.');
+        $refs=array_keys($parser->references);sort($refs);
+        return ['value'=>$value,'references'=>$refs];
+    }
+    private function peek(): ?string { return $this->tokens[$this->position]??null; }
+    private function take(string $token): bool { if($this->peek()!==$token)return false;$this->position++;return true; }
+    private function expression(): float
+    {
+        $value=$this->term();while(in_array($this->peek(),['+','-'],true)){$op=$this->tokens[$this->position++];$rhs=$this->term();$value=$op==='+'?$value+$rhs:$value-$rhs;}return $value;
+    }
+    private function term(): float
+    {
+        $value=$this->factor();while(in_array($this->peek(),['*','/'],true)){$op=$this->tokens[$this->position++];$rhs=$this->factor();if($op==='/'&&$rhs==0.0)throw new DomainException('No se puede dividir entre cero.');$value=$op==='*'?$value*$rhs:$value/$rhs;}return $value;
+    }
+    private function factor(): float
+    {
+        if(++$this->depth>20)throw new DomainException('La fórmula tiene demasiados paréntesis.');
+        try {
+            if($this->take('-'))return -$this->factor();
+            if($this->take('+'))return $this->factor();
+            if($this->take('(')){$v=$this->expression();if(!$this->take(')'))throw new DomainException('Falta cerrar un paréntesis.');return $v;}
+            $token=$this->tokens[$this->position++]??null;
+            if($token===null)throw new DomainException('La fórmula está incompleta.');
+            if(is_numeric($token))return (float)$token;
+            if(in_array($token,['SUMA','SUM'],true))return $this->sum();
+            if(preg_match('/^B(?:[2-9]|1[0-4])$/',$token))return $this->cell($token);
+            throw new DomainException('Usá las celdas de la columna B que aparecen en la planilla.');
+        } finally {$this->depth--;}
+    }
+    private function cell(string $address): float
+    {
+        if(!array_key_exists($address,$this->cells))throw new DomainException('La celda '.$address.' todavía no tiene un resultado válido.');
+        $this->references[$address]=true;return (float)$this->cells[$address];
+    }
+    private function sum(): float
+    {
+        if(!$this->take('('))throw new DomainException('Escribí un paréntesis después de SUMA.');
+        $sum=0.0;
+        do {
+            $start=$this->peek();
+            if($start!==null && preg_match('/^B(?:[2-9]|1[0-4])$/',$start) && ($this->tokens[$this->position+1]??null)===':'){
+                $this->position+=2;$end=$this->tokens[$this->position++]??'';
+                if(!preg_match('/^B(?:[2-9]|1[0-4])$/',$end) || (int)substr($end,1)<(int)substr($start,1))throw new DomainException('Revisá el rango de celdas de SUMA.');
+                for($row=(int)substr($start,1);$row<=(int)substr($end,1);$row++)$sum+=$this->cell('B'.$row);
+            }else $sum+=$this->expression();
+        }while($this->take(';'));
+        if(!$this->take(')'))throw new DomainException('Revisá el cierre de SUMA.');
+        return $sum;
+    }
+    public static function validate(array $formulae, array $costs, int $indirect, int $units, int $productionLabor=0, ?int $salesLabor=null, int $openings=1): array
+    {
+        if(count($costs)!==3 || $units<=0 || $productionLabor<0 || ($salesLabor!==null && ($salesLabor<0 || $openings<=0)))throw new DomainException('Los datos del lote no están completos.');
+        $cells=['B2'=>$costs[0],'B3'=>$costs[1],'B4'=>$costs[2],'B6'=>$indirect,'B7'=>$productionLabor,'B9'=>$units];
+        $total=array_sum($costs)+$indirect+$productionLabor;
+        $targets=['B5'=>['B2','B3','B4'],'B8'=>['B5','B6','B7'],'B10'=>['B8','B9']];
+        $expected=['B5'=>array_sum($costs),'B8'=>$total,'B10'=>$total/$units];
+        if($salesLabor!==null){
+            $cells['B11']=$salesLabor;$cells['B12']=$openings;
+            $targets['B13']=['B8','B11','B12'];$targets['B14']=['B13','B9'];
+            $expected['B13']=$total+$salesLabor*$openings;$expected['B14']=$expected['B13']/$units;
+        }
+        $results=[];$errors=[];
+        foreach($targets as $cell=>$refs){
+            try {
+                $value=self::evaluate((string)($formulae[$cell]??''),$cells);sort($refs);
+                if($value['references']!==$refs)throw new DomainException('Revisá qué celdas utilizaste.');
+                if(abs($value['value']-$expected[$cell])>0.000001)throw new DomainException('El resultado no coincide; revisá la operación.');
+                $cells[$cell]=$value['value'];$results[$cell]=$value['value'];
+            }catch(DomainException $e){$errors[$cell]=$e->getMessage();}
+        }
+        return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
+    }
+}

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {projectPrintInventory} from '../public/print_inventory.mjs';
+assert.deepEqual(projectPrintInventory({printer:null,stock:{},accessories:{},completed:[]}),{printer:null,stock:[],accessories:[],products:[]});
+const a={id:'idA',format:'stl'},b={id:'idB',format:'3mf'};
+const state={printer:'mini',stock:{'pla_basic:rojo':{grams:500},'pla_basic:azul':{grams:0},'petg_hf:blanco':{grams:1200}},accessories:{rings:{qty:4},ams:{qty:1},magnets:{qty:0}},completed:[{name:'Llavero',filament:'pla_basic:rojo',model3d:a,sold:false},{name:'Llavero',filament:'pla_basic:rojo',model3d:a,sold:false},{name:'Llavero',filament:'pla_basic:rojo',model3d:a,sold:true},{name:'Maceta',filament:'petg_hf:blanco',model3d:b,sold:false}]};
+const projected=projectPrintInventory(state);
+assert.equal(projected.printer,'mini');assert.deepEqual(projected.stock.map(x=>x.id),['petg_hf:blanco','pla_basic:rojo']);
+assert.deepEqual(projected.accessories.map(x=>x.id),['ams','rings']);assert.equal(projected.products.length,2);assert.equal(projected.products[0].count,2);
+state.completed[0].sold=true;state.stock['pla_basic:rojo'].grams=0;state.accessories.rings.qty=0;
+const after=projectPrintInventory(state);assert.equal(after.products[0].count,1);assert.equal(after.stock.length,1);assert.equal(after.accessories.length,1);
+console.log('Inventario visual derivado de compras, consumo y ventas: correcto');

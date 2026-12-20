@@ -1,0 +1,13 @@
+/node_modules/
+/var/
+/config/database.local.php
+/dist/
+
+/config/makerworld.local.php
+/config/.makerworld-*
+
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*

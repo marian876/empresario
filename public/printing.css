@@ -1,0 +1,5 @@
+.print-page {max-width:1120px}.print-nav{display:flex;flex-wrap:wrap;gap:.6rem;margin:1rem 0}.print-nav a{padding:.55rem .9rem;border-radius:9px;background:#e4f0e6;color:#174d3e;text-decoration:none;font-weight:700}.print-page select,.print-page input{max-width:100%}.print-dimensions{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem}.print-page progress{width:100%;height:1.1rem}.print-page article form{margin-top:.6rem}.print-page .account-form label{display:grid;gap:.35rem}
+
+.maker-preview{display:flex;gap:1rem;align-items:flex-start;padding:1rem;margin:.5rem 0;background:#eef3e9;border-radius:12px}.maker-preview[hidden]{display:none}.maker-preview img{width:min(34%,220px);aspect-ratio:1;object-fit:cover;border-radius:9px;background:#dde5dd}.maker-preview>div{flex:1;min-width:0}.maker-preview select{width:100%}.maker-thumb{width:80px;height:80px;object-fit:cover;border-radius:8px;vertical-align:middle;margin:.3rem .8rem .3rem 0}@media(max-width:520px){.maker-preview{flex-direction:column}.maker-preview img{width:100%;max-width:240px}}
+
+.maker-preview [hidden]{display:none!important}

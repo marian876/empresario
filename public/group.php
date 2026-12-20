@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../src/EconomicEngine.php';
+require __DIR__.'/../src/WorksheetCalculator.php';
+require __DIR__.'/../src/MarketRules.php';
+require __DIR__.'/../src/ProductionPlanning.php';
+require __DIR__.'/../src/GameStore.php';
+require __DIR__.'/../src/GameProgress.php';
+require __DIR__.'/../src/GameConfig.php';
+require_once __DIR__.'/../src/BusinessFinance.php';
+use BusinessTycoon\GameStore;
+use BusinessTycoon\GameProgress;
+use BusinessTycoon\GameConfig;
+use BusinessTycoon\MarketRules;
+session_start();
+function h(string $value):string{return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
+$_SESSION['group_csrf']??=bin2hex(random_bytes(24));
+$message='';
+try{$store=new GameStore();}catch(Throwable $e){http_response_code(503);exit('No se pudo abrir la base de datos. Pedile a la persona administradora que revise el servidor.');}
+if($_SERVER['REQUEST_METHOD']==='POST'){
+    try{
+        if(!hash_equals($_SESSION['group_csrf'],(string)($_POST['csrf']??'')))throw new DomainException('La sesión venció. Recargá la página e intentá otra vez.');
+        $action=(string)($_POST['action']??'');$code=(string)($_POST['code']??'');$name=trim((string)($_POST['name']??''));$password=(string)($_POST['password']??'');
+        if($action==='create_class'){
+            $class=$store->createClass($name,$password);session_regenerate_id(true);$_SESSION['teacher_class_id']=$class['id'];
+            $_SESSION['group_message']='Grupo creado. Compartí el código '.$class['code'].' con tus alumnos y guardá tu contraseña docente.';
+        }elseif($action==='teacher_login'){
+            $class=$store->teacherLogin($code,$password);session_regenerate_id(true);$_SESSION['teacher_class_id']=(int)$class['id'];$_SESSION['group_message']='Ingresaste a la vista docente.';
+        }elseif($action==='student_register'){
+            $payload=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
+            $student=$store->registerStudent($code,$name,$password,$payload,GameProgress::summarize($payload,MarketRules::catalog(),GameConfig::ovens()));
+            session_regenerate_id(true);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Te uniste al grupo. Tu partida se guarda en el servidor.';
+        }elseif($action==='student_login'){
+            $student=$store->studentLogin($code,$name,$password);$payload=$store->load($student['id']);
+            if($payload===null)throw new DomainException('No se encontró la partida.');
+            session_regenerate_id(true);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Partida recuperada. Ya podés seguir jugando.';
+        }elseif($action==='class_settings'){
+            $teacher=(int)($_SESSION['teacher_class_id']??0);if(!$teacher)throw new DomainException('Ingresá como docente para cambiar la configuración.');
+            $store->saveClassSettings($teacher,isset($_POST['level2_enabled']),isset($_POST['bakery_running']));
+            $_SESSION['group_message']='Configuración del grupo actualizada.';
+        }elseif($action==='teacher_logout'){unset($_SESSION['teacher_class_id']);$_SESSION['group_message']='Saliste de la vista docente.';
+        }elseif($action==='student_logout'){unset($_SESSION['student_id'],$_SESSION['student_class_id'],$_SESSION['student_name']);GameProgress::restore($_SESSION,[]);$_SESSION['group_message']='Cerraste la sesión de alumno. La partida quedó guardada.';
+        }else throw new DomainException('Acción desconocida.');
+        header('Location: group.php'.(isset($_GET['inside'])?'?inside=1':''),true,303);exit;
+    }catch(DomainException $e){$message=$e->getMessage();}
+    catch(Throwable $e){$message='No se pudo completar la operación. Revisá la conexión con el servidor.';}
+}
+if(isset($_SESSION['group_message'])){$message=$_SESSION['group_message'];unset($_SESSION['group_message']);}
+$teacherId=(int)($_SESSION['teacher_class_id']??0);$studentClass=(int)($_SESSION['student_class_id']??0);
+$classId=$teacherId?:$studentClass;$class=$classId?$store->classroom($classId):null;$ranking=$class?$store->leaderboard($classId):[];
+try{$settings=$class?$store->classSettings($classId):['level2_enabled'=>false,'bakery_running'=>false];}catch(Throwable $e){http_response_code(503);exit('Falta actualizar la base de datos: importá database/002_level_settings.sql.');}
+if(isset($_GET['json'])){
+    header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+    $rows=[];foreach($ranking as $r)$rows[]=['name'=>$r['name'],'sold'=>$r['summary']['sold']??0,'income'=>$r['summary']['income']??0];
+    $rows3d=[];if($settings['level2_enabled'])foreach($ranking as $r){$ps=$r['summary']['printing']??[];$rows3d[]=['name'=>$r['name'],'sold'=>$ps['sold']??0,'income'=>$ps['income']??0];}
+    usort($rows3d,fn($a,$b)=>$b['sold']<=>$a['sold'] ?: $b['income']<=>$a['income'] ?: strcasecmp($a['name'],$b['name']));
+    echo json_encode(['class'=>$class['name']??null,'rows'=>$rows,'rows3d'=>$rows3d],JSON_THROW_ON_ERROR);exit;
+}
+$csrf=h($_SESSION['group_csrf']);$inside=isset($_GET['inside']);
+?>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grupo y ranking · Empresario SIL</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"></head><body><main class="group-page">
+<header class="group-header"><div><span>EMPRESARIO SIL · COMUNIDAD</span><h1>Grupo y ranking</h1><p>Partidas reales compartidas entre estudiantes del mismo grupo.</p></div><?php if(!$inside): ?><a class="button" href="world.php">Volver al barrio</a><?php endif; ?></header>
+<?php if($message): ?><div class="notice" role="status"><?= h($message) ?></div><?php endif; ?>
+<?php if($class): ?><section class="panel"><div class="section-head"><div><span class="eyebrow">GRUPO ACTUAL</span><h2><?= h($class['name']) ?></h2><p>Código para alumnos: <strong><?= h($class['code']) ?></strong></p></div><span class="badge">Actualización automática</span></div>
+<div class="ranking-wrap"><table><thead><tr><th>Puesto</th><th>Estudiante</th><th>Paquetes vendidos</th><th>Ingresos</th></tr></thead><tbody id="ranking-rows"><?php foreach($ranking as $i=>$row): ?><tr><td><?= $i+1 ?></td><td><?= h($row['name']) ?></td><td><?= (int)($row['summary']['sold']??0) ?></td><td>G. <?= number_format((int)($row['summary']['income']??0),0,',','.') ?></td></tr><?php endforeach; ?></tbody></table><p id="ranking-empty" <?= $ranking?'hidden':'' ?>>Todavía no hay estudiantes en este grupo.</p></div><p class="note">Ordenado por paquetes vendidos; los ingresos desempatarán. Los resultados provienen de las partidas de este grupo.</p></section><?php endif; ?>
+<?php if($class && $settings['level2_enabled']): ?><section class="panel"><h2>Ranking · Impresión 3D</h2><p>Compará las piezas vendidas y los ingresos del segundo emprendimiento.</p><div class="ranking-wrap"><table><thead><tr><th>Puesto</th><th>Estudiante</th><th>Piezas vendidas</th><th>Ingresos</th></tr></thead><tbody id="ranking3d-rows"></tbody></table><p id="ranking3d-empty">Cargando resultados del nivel 2…</p></div></section><?php endif; ?>
+<?php if($teacherId && $class): ?><section class="panel"><h2>Niveles y panadería</h2><p>Esta configuración se aplica a todos los estudiantes del grupo.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label><input type="checkbox" name="level2_enabled" value="1" <?= $settings['level2_enabled']?'checked':'' ?>> Habilitar el nivel 2 y sus locales de impresión 3D</label><label><input type="checkbox" name="bakery_running" value="1" <?= $settings['bakery_running']?'checked':'' ?>> Mantener funcionando la panadería mientras juegan el nivel 2</label><button name="action" value="class_settings">Guardar configuración del grupo</button></form><p class="note">Si la panadería está pausada, se reanuda al volver al nivel 1. El gerente es una contratación opcional del alumno.</p></section><?php endif; ?>
+<?php if($teacherId && $class): ?><section class="panel"><div class="section-head"><div><span class="eyebrow">VISTA DOCENTE</span><h2>Avance y resultados</h2><p>Consultá la planilla, las tandas y las ventas registradas por cada estudiante.</p></div><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><button class="secondary" name="action" value="teacher_logout">Salir de vista docente</button></form></div>
+<?php if(!$ranking): ?><p>Aún no se unió ningún estudiante.</p><?php endif; ?>
+<?php foreach($ranking as $row): $s=$row['summary']; ?><details class="student-detail"><summary><strong><?= h($row['name']) ?></strong> · <?= (int)($s['batches']??0) ?> tandas · <?= (int)($s['sold']??0) ?> vendidos · planilla <?= h($s['worksheet']??'pendiente') ?></summary><div class="student-body"><p>Dinero disponible: G. <?= number_format((int)($s['cash']??0),0,',','.') ?> · Ingresos: G. <?= number_format((int)($s['income']??0),0,',','.') ?> · Ganancia: G. <?= number_format((int)($s['profit']??0),0,',','.') ?> · Inventario: <?= (int)($s['units']??0) ?> paquetes.</p><?php if(!empty($s['printing'])): $ps=$s['printing']; ?><p><strong>Nivel 2 · Impresión 3D:</strong> <?= h($ps['printer']??'sin impresora') ?> · dinero G. <?= number_format((int)$ps['cash'],0,',','.') ?> · piezas vendidas <?= (int)$ps['sold'] ?> · ganancia G. <?= number_format((int)$ps['profit'],0,',','.') ?> · clases completadas <?= count($ps['lessons']['completed']??[]) ?>/9 · trabajo <?= h($ps['job']['status']??'sin iniciar') ?>.</p><?php endif; ?><?php if(!empty($s['printing'])): $finance=\BusinessTycoon\BusinessFinance::report($s['printing']); ?><p>Crédito 3D pendiente: G. <?= number_format($finance['debt'],0,',','.') ?> · cuotas vencidas: G. <?= number_format($finance['overdue'],0,',','.') ?> · alquiler pendiente: G. <?= number_format($finance['rentArrears'],0,',','.') ?>.</p><?php endif; ?><?php if(!empty($s['bakery_job'])): ?><p>Tanda en preparación: <?= (int)$s['bakery_job']['minutes'] ?> minutos simulados · método <?= h($s['bakery_job']['method']==='mixer'?'batidora':'manual') ?>.</p><?php endif; ?><p>Equipo contratado: <?= h(GameConfig::staffOptions()[$s['staff']??'']['name']??'Sin registrar') ?>.</p><p>Gerente: <?= !empty($s['manager']['enabled'])?'contratado':'no contratado' ?><?= !empty($s['manager']['enabled'])?' · '.h($s['manager']['last']??''):'' ?>.</p><p>Clientes que se fueron sin atención: <?= (int)($s['unattended']??0) ?> · Sin producto: <?= (int)($s['no_stock']??0) ?>.</p><?php if(!empty($s['feedback'])): ?><p>Encuesta (bien / regular / mal): <?php foreach(['attention'=>'atención','product'=>'producto','price'=>'precio'] as $topic=>$label): $votes=$s['feedback'][$topic]??[]; ?><?= h($label) ?> <?= (int)($votes['happy']??0) ?>/<?= (int)($votes['neutral']??0) ?>/<?= (int)($votes['sad']??0) ?> · <?php endforeach; ?></p><?php endif; ?><p>Última actualización del servidor: <?= h($row['updated_at']) ?> UTC.</p>
+<?php if(!empty($s['lots'])): ?><h3>Tandas</h3><ul><?php foreach($s['lots'] as $i=>$lot): ?><li>Tanda <?= $i+1 ?>: <?= (int)$lot['quantity'] ?> paquetes · costo G. <?= number_format((int)$lot['total_cost'],0,',','.') ?> · elaboración G. <?= number_format((int)($lot['labor']??0),0,',','.') ?> · <?= h(implode(', ',array_map(fn($x)=>str_replace('_',' ',$x),$lot['materials']))) ?><?php if(!empty($lot['preparation'])): ?> · <?= !empty($lot['preparation']['measured'])?'con balanza':'sin balanza' ?> · <?= (int)($lot['preparation']['minutes']??0) ?> minutos simulados<?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
+<?php if(!empty($s['sales'])): ?><h3>Ventas</h3><ul><?php foreach($s['sales'] as $sale): ?><li><?= (int)$sale['quantity'] ?> paquetes a G. <?= number_format((int)$sale['price'],0,',','.') ?> · ingreso G. <?= number_format((int)$sale['income'],0,',','.') ?> · atención G. <?= number_format((int)($sale['labor']??0),0,',','.') ?></li><?php endforeach; ?></ul><?php else: ?><p>Todavía no registra ventas.</p><?php endif; ?></div></details><?php endforeach; ?><p class="note">Para actualizar el detalle docente, recargá este panel. El ranking se actualiza automáticamente.</p></section><?php endif; ?>
+<?php if(isset($_SESSION['student_id'])): ?><section class="panel"><h2>Tu partida</h2><p>Estás jugando como <strong><?= h($_SESSION['student_name']) ?></strong>. Podés recuperar tu partida desde otro dispositivo con tu código de grupo, nombre y contraseña.</p><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><button class="secondary" name="action" value="student_logout">Cerrar sesión de alumno</button></form></section><?php endif; ?>
+<div class="group-grid"><section class="panel"><span class="eyebrow">ALUMNOS</span><h2><?= isset($_SESSION['student_id'])?'Cambiar de alumno':'Unirse o continuar' ?></h2><p>Usá el código de tu grupo y un nombre que tu docente reconozca.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Código del grupo <input name="code" required maxlength="8" autocomplete="off"></label><label>Tu nombre <input name="name" required minlength="2" maxlength="40" autocomplete="username"></label><label>Contraseña <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></label><div class="form-actions"><button name="action" value="student_register">Crear mi partida</button><button class="secondary" name="action" value="student_login">Continuar mi partida</button></div><p class="note">La primera vez, creá tu partida. Después, ingresá con los mismos datos.</p></form></section>
+<?php if(!$teacherId): ?><section class="panel"><span class="eyebrow">DOCENTES</span><h2>Crear o abrir un grupo</h2><p>Creá un grupo y compartí su código. La contraseña docente permite ver el avance.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Código del grupo <input name="code" maxlength="8" autocomplete="off" placeholder="Solo para ingresar"></label><label>Nombre del grupo <input name="name" maxlength="40" placeholder="Solo para crear"></label><label>Contraseña docente <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></label><div class="form-actions"><button name="action" value="create_class">Crear grupo</button><button class="secondary" name="action" value="teacher_login">Ingresar como docente</button></div></form></section><?php endif; ?></div>
+<?php if($class): ?><script src="group.js"></script><?php endif; ?></main></body></html>

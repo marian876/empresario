@@ -1,0 +1,36 @@
+-- Importar en la base MySQL/MariaDB creada desde hPanel.
+-- No borra tablas ni datos existentes. No contiene credenciales.
+CREATE TABLE IF NOT EXISTS bt_schema_version (
+    version INT NOT NULL PRIMARY KEY,
+    installed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bt_classrooms (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    name VARCHAR(40) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY bt_classrooms_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS bt_students (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    classroom_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(40) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    game LONGBLOB NOT NULL,
+    summary LONGTEXT NOT NULL,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY bt_students_class_name (classroom_id, name),
+    CONSTRAINT bt_students_class_fk FOREIGN KEY (classroom_id) REFERENCES bt_classrooms(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO bt_schema_version(version) VALUES (1);
+
+CREATE TABLE IF NOT EXISTS bt_class_settings (
+    classroom_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    level2_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    bakery_running TINYINT(1) NOT NULL DEFAULT 0,
+    CONSTRAINT bt_class_settings_fk FOREIGN KEY (classroom_id) REFERENCES bt_classrooms(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

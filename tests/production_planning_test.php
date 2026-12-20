@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../src/GameConfig.php';
+require __DIR__.'/../src/MarketRules.php';
+require __DIR__.'/../src/WorksheetCalculator.php';
+require __DIR__.'/../src/ProductionPlanning.php';
+use BusinessTycoon\GameConfig;
+use BusinessTycoon\MarketRules;
+use BusinessTycoon\WorksheetCalculator;
+use BusinessTycoon\ProductionPlanning;
+
+function verify(bool $condition,string $message):void{if(!$condition)throw new RuntimeException($message);}
+$catalog=MarketRules::catalog();$ovens=GameConfig::ovens();$plan=GameConfig::defaultPlan();
+$state=['materials'=>['Ingredientes'=>['quantity'=>12,'value'=>101]]];
+$plan['recipe']='legacy';$description=ProductionPlanning::describe($plan,$catalog,$ovens,$state);
+verify($description['available']&&$description['costs']===[84,0,0],'costo promedio de ingredientes anteriores');
+$formulae=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7','B10'=>'=B8/B9','B13'=>'=B8+B11*B12','B14'=>'=B13/B9'];
+$sheet=['formulae'=>$formulae,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulae,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'])];
+verify(ProductionPlanning::ready($description,$sheet),'se acepta la planilla anterior validada');
+$other=$plan;$other['staff']='separate';verify(!ProductionPlanning::ready(ProductionPlanning::describe($other,$catalog,$ovens,$state),$sheet),'cambio de equipo invalida la planilla');
+$state['materials']['Ingredientes']=['quantity'=>9,'value'=>76];
+verify(!ProductionPlanning::ready(ProductionPlanning::describe($plan,$catalog,$ovens,$state),$sheet),'cambio de existencias invalida la planilla');
+$plan['recipe']='standard';$changed=ProductionPlanning::describe($plan,$catalog,$ovens,$state);
+verify(!ProductionPlanning::ready($changed,$sheet),'cambio de receta invalida la planilla');
+$sheet['signature']=$changed['signature'];$sheet['validation']['valid']=true;$sheet['formulae']['B8']='=B5-B6+B7';
+verify(!ProductionPlanning::ready($changed,$sheet),'no se confía en un indicador de validación sin revisar fórmulas');
+echo "Pruebas de planificación y recetas anteriores: correctas\n";
