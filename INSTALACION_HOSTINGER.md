@@ -71,14 +71,23 @@ literales de PHP. El servidor debe tener PHP 8.2 o superior, `pdo_mysql`, `mbstr
 ## 4. Comprobar
 
 Para actualizar una instalación anterior, ejecutá también
-`database/004_school_accounts.sql` en su base MySQL. Esta migración agrega tablas y
-no modifica ni borra partidas. El docente crea cada grupo con el nombre del curso,
-por ejemplo `2A BATAN` o `3A BATIN`; entonces aparece en el selector de registro.
+`database/004_school_accounts.sql` y `database/005_administracion.sql` en su base
+MySQL. En instalaciones con la versión anterior de EduMeg ejecutá una sola vez
+`database/006_reunir_modalidades.sql`: permite que dos modalidades de una sección
+apunten al mismo curso. Estas migraciones no borran partidas.
+Con `php scripts/provision_courses.php` se crean los diez cursos solicitados sin
+alterar alumnos. Para crear la primera administradora de forma privada, ejecutá
+`php scripts/create_admin.php` en la terminal del servidor y completá los datos allí;
+solo funciona si todavía no existe ningún usuario del equipo. Luego el panel está en
+`public/admin.php`; la administración puede dar acceso a docentes y asignar cursos.
 El alumno crea su cuenta con apellidos, nombres, correo institucional, curso y
 contraseña, y luego ingresa con correo y contraseña. Las cuentas creadas antes con
 código de grupo pueden seguir ingresando desde «Acceder a una partida anterior».
-La cuenta local es independiente de EduMeg. Activar la conexión e importar alumnos
-son pasos separados; una cuenta local y otra de EduMeg no se fusionan automáticamente.
+Una cuenta local y otra de EduMeg preexistentes no se fusionan automáticamente.
+El alumno solicita acceso temporal y el equipo autorizado genera un código de un
+solo uso, válido durante 15 minutos y limitado a cinco intentos. Si fue importado
+de EduMeg, ese código permite crear una contraseña propia del juego para la misma
+partida; no cambia la contraseña de EduMeg y continúa habilitado el acceso con EduMeg.
 
 Si tenés acceso SSH, desde la carpeta que contiene `src` ejecutá:
 

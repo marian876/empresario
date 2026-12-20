@@ -39,7 +39,7 @@ final class GameStore
     public function createClass(string $name,string $pass): array
     {
         if(!self::validName($name)||!self::validPassword($pass))throw new DomainException('Indicá un nombre de grupo de 2 a 40 caracteres y una contraseña de al menos 8 caracteres.');
-        if(preg_match('/^[23][A-Z]\s+(BATAN|BATIN)$/iD',trim($name))){$q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE UPPER(name)=UPPER(?)");$q->execute([trim($name)]);if($q->fetchColumn())throw new DomainException('Ese curso ya existe. Ingresá con su código y contraseña docente.');}
+        if(in_array(mb_strtoupper(trim($name),'UTF-8'),['9A','9B','9C','1A','1B','2A','2B','3A','3B','3C'],true)){$q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE UPPER(name)=UPPER(?)");$q->execute([trim($name)]);if($q->fetchColumn())throw new DomainException('Ese curso ya existe.');}
         $code=strtoupper(bin2hex(random_bytes(4)));
         $q=$this->db->prepare("INSERT INTO {$this->classes}(code,name,password_hash) VALUES(?,?,?)");$q->execute([$code,trim($name),password_hash($pass,PASSWORD_DEFAULT)]);
         return ['id'=>(int)$this->db->lastInsertId(),'code'=>$code,'name'=>trim($name)];

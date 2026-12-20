@@ -10,9 +10,10 @@ gameport,eduport=port(),port();key=secrets.token_hex(32)
 with tempfile.TemporaryDirectory() as folder:
  root=Path(folder);edudata=root/'edumeg';edudata.mkdir();(edudata/'empresario_link.json').write_text(json.dumps({'key':key}))
  env=os.environ.copy();env.update(EDUMEG_DATA_DIR=str(edudata),EDUMEG_BUSINESS_CALLBACK=f'http://127.0.0.1:{gameport}/edumeg_callback.php')
- seed="require 'tests/bootstrap.php'; [$c]=EduMeg\\Courses::create('1A BATAN'); [$s]=EduMeg\\Students::create('ana@alumnos.sil.edu.py','Pérez, Ana','clave12345',$c,false); echo $c;"
- course=int(subprocess.check_output(['php','-r',seed],cwd=EDUMEG,env=env,text=True))
+ seed="require 'tests/bootstrap.php'; [$c]=EduMeg\\Courses::create('1A BATAN'); [$x]=EduMeg\\Courses::create('3A BATAN'); [$s]=EduMeg\\Students::create('ana@alumnos.sil.edu.py','Pérez, Ana','clave12345',$c,false); echo json_encode([$c,$x]);"
+ course,excluded=json.loads(subprocess.check_output(['php','-r',seed],cwd=EDUMEG,env=env,text=True))
  gameenv=os.environ.copy();gameenv.update(BUSINESS_TYCOON_DB_DRIVER='sqlite',BUSINESS_TYCOON_DB=str(root/'game.sqlite'),TYCOON_TEST_EDUMEG_URL=f'http://localhost:{eduport}',TYCOON_TEST_EDUMEG_KEY=key)
+ groupcode=subprocess.check_output(['php','-r',"require 'src/GameStore.php'; $g=new BusinessTycoon\\GameStore(); $c=$g->createClass('2A','docente123'); echo $c['code'];"],cwd=GAME,env=gameenv,text=True)
  edu=subprocess.Popen(['php','-d','session.save_path='+str(root),'-S',f'127.0.0.1:{eduport}','-t',str(EDUMEG/'public')],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  game=subprocess.Popen(['php','-d','session.save_path='+str(root),'-S',f'127.0.0.1:{gameport}','-t',str(GAME/'public')],env=gameenv,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  try:
@@ -27,12 +28,15 @@ with tempfile.TemporaryDirectory() as folder:
   for _ in range(60):
    try:get(teacher,gb+'group.php');break
    except OSError:time.sleep(.05)
-  page=post(teacher,gb+'group.php',csrf=token(teacher),action='create_class',name='2A BATAN',password='docente123')
-  assert 'Grupo creado' in page
+  page=post(teacher,gb+'group.php',csrf=token(teacher),action='teacher_login',code=groupcode,password='docente123')
+  assert 'VISTA DOCENTE' in page
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_admin_login',link_key='incorrecta')
   assert 'no coincide' in page and '1A BATAN' not in page
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_admin_login',link_key=key)
-  assert '1A BATAN → 2A BATAN' in page
+  assert '1A BATAN → 2A' in page and '3A BATAN' not in page
+  req=urllib.request.Request(eb+'empresario_api.php?action=roster&course='+str(excluded),headers={'X-Empresario-Key':key})
+  try:urllib.request.urlopen(req,timeout=5);raise AssertionError('expuso un curso excluido')
+  except urllib.error.HTTPError as e:assert e.code==404
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_import',course_id=str(course))
   assert 'Se revisaron 1 alumnos' in page and 'Pérez, Ana' in page and 'sin iniciar' in page
   # El navegador recibe un estado nuevo, inicia sesión en EduMeg y devuelve el código al juego.

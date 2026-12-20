@@ -14,7 +14,7 @@ final class EdumegStore
     {
         [$this->db,$this->driver]=Database::connect($path);$prefix=$this->driver==='mysql'?'bt_':'';
         $this->classes=$prefix.'classrooms';$this->students=$prefix.'students';$this->courses=$prefix.'edumeg_courses';$this->roster=$prefix.'edumeg_students';
-        if($this->driver==='sqlite')$this->db->exec('CREATE TABLE IF NOT EXISTS edumeg_courses (edumeg_course_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL UNIQUE REFERENCES classrooms(id),course_name TEXT NOT NULL);
+        if($this->driver==='sqlite')$this->db->exec('CREATE TABLE IF NOT EXISTS edumeg_courses (edumeg_course_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL REFERENCES classrooms(id),course_name TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS edumeg_students (edumeg_student_id INTEGER PRIMARY KEY,edumeg_course_id INTEGER NOT NULL REFERENCES edumeg_courses(edumeg_course_id),classroom_id INTEGER NOT NULL REFERENCES classrooms(id),email TEXT NOT NULL COLLATE NOCASE,full_name TEXT NOT NULL,student_id INTEGER UNIQUE REFERENCES students(id),UNIQUE(edumeg_course_id,email))');
         else try{$this->db->query('SELECT edumeg_student_id FROM bt_edumeg_students LIMIT 0');$this->db->query('SELECT edumeg_course_id FROM bt_edumeg_courses LIMIT 0');}
         catch(\Throwable $e){throw new DomainException('Falta actualizar la base de datos para EduMeg.');}
@@ -38,8 +38,8 @@ final class EdumegStore
         try{
             $q=$this->db->prepare("SELECT name FROM {$this->classes} WHERE id=?");$q->execute([$classId]);$className=$q->fetchColumn();if($className===false)throw new DomainException('El grupo no existe.');
             if(mb_strtoupper(trim((string)$className),'UTF-8')!==EdumegPromotion::destination($title))throw new DomainException('El grupo de destino debe ser '.EdumegPromotion::destination($title).' para importar '.$title.'. No se importó ningún alumno.');
-            $q=$this->db->prepare("SELECT edumeg_course_id,classroom_id FROM {$this->courses} WHERE edumeg_course_id=? OR classroom_id=?");$q->execute([$cid,$classId]);
-            foreach($q->fetchAll(PDO::FETCH_ASSOC) as $link)if((int)$link['edumeg_course_id']!==$cid||(int)$link['classroom_id']!==$classId)throw new DomainException('El curso o el grupo ya están vinculados a otro grupo.');
+            $q=$this->db->prepare("SELECT edumeg_course_id,classroom_id FROM {$this->courses} WHERE edumeg_course_id=?");$q->execute([$cid]);
+            foreach($q->fetchAll(PDO::FETCH_ASSOC) as $link)if((int)$link['classroom_id']!==$classId)throw new DomainException('El curso ya está vinculado a otro grupo.');
             $q=$this->db->prepare("SELECT edumeg_course_id,classroom_id FROM {$this->roster} WHERE edumeg_student_id=?");
             foreach($valid as $id=>$unused){$q->execute([$id]);$old=$q->fetch(PDO::FETCH_ASSOC);if($old&&((int)$old['edumeg_course_id']!==$cid||(int)$old['classroom_id']!==$classId))throw new DomainException('Un alumno ya está vinculado a otro curso. Revisá el cambio antes de importar; no se modificaron partidas.');}
             $check=$this->db->prepare("SELECT 1 FROM {$this->courses} WHERE edumeg_course_id=?");$check->execute([$cid]);
@@ -77,9 +77,8 @@ final class EdumegStore
     {
         $q=$this->db->prepare("SELECT edumeg_student_id,full_name,email,student_id FROM {$this->roster} WHERE classroom_id=? ORDER BY full_name");$q->execute([$classId]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
-    public function courseFor(int $classId):?array
+    public function coursesFor(int $classId):array
     {
-        $q=$this->db->prepare("SELECT edumeg_course_id,course_name FROM {$this->courses} WHERE classroom_id=?");$q->execute([$classId]);
-        $row=$q->fetch(PDO::FETCH_ASSOC);return $row?:null;
+        $q=$this->db->prepare("SELECT edumeg_course_id,course_name FROM {$this->courses} WHERE classroom_id=? ORDER BY course_name");$q->execute([$classId]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
 }

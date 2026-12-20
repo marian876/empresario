@@ -11,7 +11,7 @@ if (empty($_SESSION['student_id']) || empty($_SESSION['student_class_id'])) {
         header('Content-Type: application/json; charset=utf-8');
         echo json_encode(['ok'=>false,'error'=>'Iniciá sesión para continuar jugando.'], JSON_UNESCAPED_UNICODE);
     } else {
-        header('Location: group.php?acceso=1', true, 302);
+        header('Location: entrada.php', true, 302);
     }
     exit;
 }

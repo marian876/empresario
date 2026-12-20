@@ -1,7 +1,7 @@
 -- Enlace adicional con EduMeg; no modifica ni elimina cuentas ni partidas anteriores.
 CREATE TABLE IF NOT EXISTS bt_edumeg_courses (
     edumeg_course_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
-    classroom_id BIGINT UNSIGNED NOT NULL UNIQUE,
+    classroom_id BIGINT UNSIGNED NOT NULL,
     course_name VARCHAR(191) NOT NULL,
     CONSTRAINT bt_edumeg_course_class_fk FOREIGN KEY (classroom_id) REFERENCES bt_classrooms(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
