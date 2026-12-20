@@ -1,0 +1,2 @@
+# Los módulos JavaScript deben servirse con un tipo compatible con el navegador.
+AddType application/javascript .mjs
