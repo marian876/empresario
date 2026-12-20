@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { canInsertReference, insertAt, referenceRange, functionSuggestions } from '../public/worksheet-interaction.mjs';
+assert.equal(canInsertReference('=SUMA(',6,6),true);
+assert.equal(canInsertReference('=B2+',4,4),true);
+assert.equal(canInsertReference('=SUMA(B2:B4)',12,12),false);
+assert.equal(canInsertReference('=SUMA(B2:B4)',6,11),true);
+assert.deepEqual(insertAt('=SUMA()',6,6,'B2:B4'),{value:'=SUMA(B2:B4)',caret:11});
+assert.equal(insertAt('='.repeat(150),1,1,'B2'),null);
+assert.equal(referenceRange('B4','B2'),'B2:B4');assert.equal(referenceRange('B15','B15'),'B15');assert.equal(referenceRange('A2','B3'),null);
+assert.equal(functionSuggestions('=su',3)[0].name,'SUMA');
+assert.equal(functionSuggestions('=1+su',5)[0].start,3);
+assert.deepEqual(functionSuggestions('=hola',5),[]);
+assert.deepEqual(functionSuggestions('su',2),[]);
+console.log('Selección de referencias y sugerencias de funciones: correctas');
