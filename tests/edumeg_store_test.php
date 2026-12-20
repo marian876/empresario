@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../src/EconomicEngine.php';
+require __DIR__.'/../src/GameStore.php';
+require __DIR__.'/../src/EdumegStore.php';
+use BusinessTycoon\{GameStore,EdumegStore};
+function checkLink(bool $ok,string $why):void{if(!$ok)throw new RuntimeException($why);}
+$file=tempnam(sys_get_temp_dir(),'tycoon-edumeg-');
+try{
+ $game=new GameStore($file);$class=$game->createClass('Curso A','docente123');try{$game->registerStudent($class['code'],'~edumeg:11','alumno123',[],[]);throw new RuntimeException('permitió nombre reservado');}catch(DomainException $e){}$class2=$game->createClass('Curso B','docente123');$link=new EdumegStore($file);
+ $source=['course'=>['id'=>4,'name'=>'Curso A'],'students'=>[['id'=>11,'email'=>'ANA@example.test','name'=>'Pérez, Ana','courseId'=>4],['id'=>12,'email'=>'luis@example.test','name'=>'Pérez, Ana','courseId'=>4]]];
+ checkLink($link->import($class['id'],$source)===2&&count($link->rosterFor($class['id']))===2,'importa sin confundir homónimos');
+ $a=$link->enter(['id'=>11,'courseId'=>4,'email'=>'ana@example.test']);$b=$link->enter(['id'=>12,'courseId'=>4,'email'=>'luis@example.test']);checkLink($a['id']!==$b['id']&&$a['name']==='Pérez, Ana','cada identidad obtiene una partida distinta');
+ $game->save($a['id'],['cash'=>456],['sold'=>1]);$source['students'][0]['name']='Pérez, Ana María';$link->import($class['id'],$source);$again=$link->enter(['id'=>11,'courseId'=>4,'email'=>'ana@example.test']);
+ checkLink($again['id']===$a['id']&&$again['name']==='Pérez, Ana María'&&$game->load($again['id'])['cash']===456,'reimportar conserva la partida y actualiza nombre');
+ try{$link->enter(['id'=>11,'courseId'=>4,'email'=>'otra@example.test']);throw new RuntimeException('permitió identidad distinta');}catch(DomainException $e){}
+ try{$link->enter(['id'=>11,'courseId'=>5,'email'=>'ana@example.test']);throw new RuntimeException('permitió otro curso');}catch(DomainException $e){}
+ try{$link->import($class2['id'],$source);throw new RuntimeException('permitió duplicar vínculo');}catch(DomainException $e){}
+ $bad=$source;$bad['students'][1]['email']='ana@example.test';try{$link->import($class['id'],$bad);throw new RuntimeException('permitió correos duplicados');}catch(DomainException $e){}
+ checkLink($game->load($a['id'])['cash']===456&&count($link->rosterFor($class['id']))===2,'errores no alteran partidas ni roster');
+ echo "Importación EduMeg y vínculo estable de partidas: correctos\n";
+}finally{foreach([$file,$file.'-wal',$file.'-shm'] as $path)@unlink($path);}

@@ -68,6 +68,7 @@ final class GameStore
     public function registerStudent(string $code,string $name,string $pass,array $payload,array $summary): array
     {
         if(!self::validName($name)||!self::validPassword($pass))throw new DomainException('Indicá un nombre de 2 a 40 caracteres y una contraseña de al menos 8 caracteres.');
+        if(str_starts_with(mb_strtolower(trim($name),'UTF-8'),'~edumeg:'))throw new DomainException('Elegí otro nombre de alumno.');
         $q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE code=?");$q->execute([strtoupper(trim($code))]);$class=$q->fetchColumn();
         if(!$class)throw new DomainException('No encontramos ese código de grupo.');
         $q=$this->db->prepare("SELECT 1 FROM {$this->students} WHERE classroom_id=? AND name=?");$q->execute([$class,trim($name)]);

@@ -7,11 +7,15 @@ require __DIR__.'/../src/ProductionPlanning.php';
 require __DIR__.'/../src/GameStore.php';
 require __DIR__.'/../src/GameProgress.php';
 require __DIR__.'/../src/GameConfig.php';
+require __DIR__.'/../src/EdumegClient.php';
+require __DIR__.'/../src/EdumegStore.php';
 require_once __DIR__.'/../src/BusinessFinance.php';
 use BusinessTycoon\GameStore;
 use BusinessTycoon\GameProgress;
 use BusinessTycoon\GameConfig;
 use BusinessTycoon\MarketRules;
+use BusinessTycoon\EdumegClient;
+use BusinessTycoon\EdumegStore;
 session_start();
 function h(string $value):string{return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 $_SESSION['group_csrf']??=bin2hex(random_bytes(24));
@@ -29,19 +33,29 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         }elseif($action==='student_register'){
             $payload=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
             $student=$store->registerStudent($code,$name,$password,$payload,GameProgress::summarize($payload,MarketRules::catalog(),GameConfig::ovens()));
-            session_regenerate_id(true);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Te uniste al grupo. Tu partida se guarda en el servidor.';
         }elseif($action==='student_login'){
             $student=$store->studentLogin($code,$name,$password);$payload=$store->load($student['id']);
             if($payload===null)throw new DomainException('No se encontró la partida.');
-            session_regenerate_id(true);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Partida recuperada. Ya podés seguir jugando.';
         }elseif($action==='class_settings'){
             $teacher=(int)($_SESSION['teacher_class_id']??0);if(!$teacher)throw new DomainException('Ingresá como docente para cambiar la configuración.');
             $store->saveClassSettings($teacher,isset($_POST['level2_enabled']),isset($_POST['bakery_running']));
             $_SESSION['group_message']='Configuración del grupo actualizada.';
-        }elseif($action==='teacher_logout'){unset($_SESSION['teacher_class_id']);$_SESSION['group_message']='Saliste de la vista docente.';
-        }elseif($action==='student_logout'){unset($_SESSION['student_id'],$_SESSION['student_class_id'],$_SESSION['student_name']);GameProgress::restore($_SESSION,[]);$_SESSION['group_message']='Cerraste la sesión de alumno. La partida quedó guardada.';
+        }elseif($action==='edumeg_admin_login'){
+            $teacher=(int)($_SESSION['teacher_class_id']??0);if(!$teacher)throw new DomainException('Ingresá como docente para vincular EduMeg.');
+            if(!(new EdumegClient())->authorized((string)($_POST['link_key']??'')))throw new DomainException('La clave de conexión no coincide.');
+            $_SESSION['edumeg_admin']=['class'=>$teacher,'expires'=>time()+900];$_SESSION['group_message']='Conexión autorizada. Elegí el curso que corresponde a este grupo.';
+        }elseif($action==='edumeg_import'){
+            $teacher=(int)($_SESSION['teacher_class_id']??0);$auth=$_SESSION['edumeg_admin']??[];
+            if(!$teacher||($auth['class']??0)!==$teacher||($auth['expires']??0)<time())throw new DomainException('Autorizá la conexión de EduMeg para importar.');
+            $id=filter_var($_POST['course_id']??null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if(!$id)throw new DomainException('Elegí un curso válido.');
+            $count=(new EdumegStore())->import($teacher,(new EdumegClient())->roster($id));
+            $_SESSION['group_message']='Se revisaron '.$count.' alumnos de EduMeg. Sus partidas existentes se conservaron.';
+        }elseif($action==='teacher_logout'){unset($_SESSION['teacher_class_id'],$_SESSION['edumeg_admin']);$_SESSION['group_message']='Saliste de la vista docente.';
+        }elseif($action==='student_logout'){unset($_SESSION['student_id'],$_SESSION['student_class_id'],$_SESSION['student_name'],$_SESSION['edumeg_identity']);GameProgress::restore($_SESSION,[]);$_SESSION['group_message']='Cerraste la sesión de alumno. La partida quedó guardada.';
         }else throw new DomainException('Acción desconocida.');
         header('Location: group.php'.(isset($_GET['inside'])?'?inside=1':''),true,303);exit;
     }catch(DomainException $e){$message=$e->getMessage();}
@@ -50,6 +64,15 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
 if(isset($_SESSION['group_message'])){$message=$_SESSION['group_message'];unset($_SESSION['group_message']);}
 $teacherId=(int)($_SESSION['teacher_class_id']??0);$studentClass=(int)($_SESSION['student_class_id']??0);
 $classId=$teacherId?:$studentClass;$class=$classId?$store->classroom($classId):null;$ranking=$class?$store->leaderboard($classId):[];
+$edumegConfigured=false;$edumegCourses=[];$edumegRoster=[];$edumegError='';$edumegAuthorized=false;
+try{$edumeg=new EdumegClient();$edumegConfigured=true;
+    if($classId){$edumegRoster=(new EdumegStore())->rosterFor($classId);$names=[];foreach($edumegRoster as $member)if($member['student_id']!==null)$names[(int)$member['student_id']]=$member['full_name'];
+        foreach($ranking as &$ranked)if(isset($names[(int)$ranked['id']]))$ranked['name']=$names[(int)$ranked['id']];unset($ranked);
+        usort($ranking,fn($a,$b)=>($b['summary']['sold']??0)<=>($a['summary']['sold']??0) ?: ($b['summary']['income']??0)<=>($a['summary']['income']??0) ?: strcasecmp($a['name'],$b['name']));}
+    $auth=$_SESSION['edumeg_admin']??[];$edumegAuthorized=$teacherId>0&&($auth['class']??0)===$teacherId&&($auth['expires']??0)>=time();
+    if($edumegAuthorized)$edumegCourses=$edumeg->courses();
+}catch(Throwable $e){if($teacherId && $edumegConfigured)$edumegError='No se pudo consultar EduMeg. Revisá la conexión y la actualización de la base de datos.';}
+
 try{$settings=$class?$store->classSettings($classId):['level2_enabled'=>false,'bakery_running'=>false];}catch(Throwable $e){http_response_code(503);exit('Falta actualizar la base de datos: importá database/002_level_settings.sql.');}
 if(isset($_GET['json'])){
     header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
@@ -72,7 +95,14 @@ $csrf=h($_SESSION['group_csrf']);$inside=isset($_GET['inside']);
 <?php foreach($ranking as $row): $s=$row['summary']; ?><details class="student-detail"><summary><strong><?= h($row['name']) ?></strong> · <?= (int)($s['batches']??0) ?> tandas · <?= (int)($s['sold']??0) ?> vendidos · planilla <?= h($s['worksheet']??'pendiente') ?></summary><div class="student-body"><p>Dinero disponible: G. <?= number_format((int)($s['cash']??0),0,',','.') ?> · Ingresos: G. <?= number_format((int)($s['income']??0),0,',','.') ?> · Ganancia: G. <?= number_format((int)($s['profit']??0),0,',','.') ?> · Inventario: <?= (int)($s['units']??0) ?> paquetes.</p><?php if(!empty($s['printing'])): $ps=$s['printing']; ?><p><strong>Nivel 2 · Impresión 3D:</strong> <?= h($ps['printer']??'sin impresora') ?> · dinero G. <?= number_format((int)$ps['cash'],0,',','.') ?> · piezas vendidas <?= (int)$ps['sold'] ?> · ganancia G. <?= number_format((int)$ps['profit'],0,',','.') ?> · clases completadas <?= count($ps['lessons']['completed']??[]) ?>/9 · trabajo <?= h($ps['job']['status']??'sin iniciar') ?>.</p><?php endif; ?><?php if(!empty($s['printing'])): $finance=\BusinessTycoon\BusinessFinance::report($s['printing']); ?><p>Crédito 3D pendiente: G. <?= number_format($finance['debt'],0,',','.') ?> · cuotas vencidas: G. <?= number_format($finance['overdue'],0,',','.') ?> · alquiler pendiente: G. <?= number_format($finance['rentArrears'],0,',','.') ?>.</p><?php endif; ?><?php if(!empty($s['bakery_job'])): ?><p>Tanda en preparación: <?= (int)$s['bakery_job']['minutes'] ?> minutos simulados · método <?= h($s['bakery_job']['method']==='mixer'?'batidora':'manual') ?>.</p><?php endif; ?><p>Equipo contratado: <?= h(GameConfig::staffOptions()[$s['staff']??'']['name']??'Sin registrar') ?>.</p><p>Gerente: <?= !empty($s['manager']['enabled'])?'contratado':'no contratado' ?><?= !empty($s['manager']['enabled'])?' · '.h($s['manager']['last']??''):'' ?>.</p><p>Clientes que se fueron sin atención: <?= (int)($s['unattended']??0) ?> · Sin producto: <?= (int)($s['no_stock']??0) ?>.</p><?php if(!empty($s['feedback'])): ?><p>Encuesta (bien / regular / mal): <?php foreach(['attention'=>'atención','product'=>'producto','price'=>'precio'] as $topic=>$label): $votes=$s['feedback'][$topic]??[]; ?><?= h($label) ?> <?= (int)($votes['happy']??0) ?>/<?= (int)($votes['neutral']??0) ?>/<?= (int)($votes['sad']??0) ?> · <?php endforeach; ?></p><?php endif; ?><p>Última actualización del servidor: <?= h($row['updated_at']) ?> UTC.</p>
 <?php if(!empty($s['lots'])): ?><h3>Tandas</h3><ul><?php foreach($s['lots'] as $i=>$lot): ?><li>Tanda <?= $i+1 ?>: <?= (int)$lot['quantity'] ?> paquetes · costo G. <?= number_format((int)$lot['total_cost'],0,',','.') ?> · elaboración G. <?= number_format((int)($lot['labor']??0),0,',','.') ?> · <?= h(implode(', ',array_map(fn($x)=>str_replace('_',' ',$x),$lot['materials']))) ?><?php if(!empty($lot['preparation'])): ?> · <?= !empty($lot['preparation']['measured'])?'con balanza':'sin balanza' ?> · <?= (int)($lot['preparation']['minutes']??0) ?> minutos simulados<?php endif; ?></li><?php endforeach; ?></ul><?php endif; ?>
 <?php if(!empty($s['sales'])): ?><h3>Ventas</h3><ul><?php foreach($s['sales'] as $sale): ?><li><?= (int)$sale['quantity'] ?> paquetes a G. <?= number_format((int)$sale['price'],0,',','.') ?> · ingreso G. <?= number_format((int)$sale['income'],0,',','.') ?> · atención G. <?= number_format((int)($sale['labor']??0),0,',','.') ?></li><?php endforeach; ?></ul><?php else: ?><p>Todavía no registra ventas.</p><?php endif; ?></div></details><?php endforeach; ?><p class="note">Para actualizar el detalle docente, recargá este panel. El ranking se actualiza automáticamente.</p></section><?php endif; ?>
-<?php if(isset($_SESSION['student_id'])): ?><section class="panel"><h2>Tu partida</h2><p>Estás jugando como <strong><?= h($_SESSION['student_name']) ?></strong>. Podés recuperar tu partida desde otro dispositivo con tu código de grupo, nombre y contraseña.</p><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><button class="secondary" name="action" value="student_logout">Cerrar sesión de alumno</button></form></section><?php endif; ?>
+<?php if($teacherId && $class): ?><section class="panel"><h2>Alumnos de EduMeg</h2>
+<?php if(!$edumegConfigured): ?><p>La conexión con EduMeg todavía no está configurada.</p>
+<?php elseif($edumegError): ?><p role="alert"><?= h($edumegError) ?></p>
+<?php elseif(!$edumegAuthorized): ?><p>La persona administradora autoriza la importación con la clave de conexión de EduMeg. Este grupo se vinculará a un curso.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Clave de conexión <input type="password" name="link_key" required autocomplete="off"></label><button name="action" value="edumeg_admin_login">Autorizar conexión</button></form>
+<?php else: ?><p>Elegí el curso que corresponde a este grupo. La importación actualiza nombres y correos sin reemplazar partidas ni eliminar alumnos.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Curso de EduMeg <select name="course_id" required><option value="">Elegí un curso</option><?php foreach($edumegCourses as $course): ?><option value="<?= (int)$course['id'] ?>"><?= h((string)$course['name']) ?></option><?php endforeach; ?></select></label><button name="action" value="edumeg_import">Importar alumnos</button></form><?php endif; ?>
+<?php if($edumegRoster): ?><p><?= count($edumegRoster) ?> alumnos importados. Los que todavía no ingresaron no tienen partida iniciada.</p><details><summary>Ver alumnos importados</summary><ul><?php foreach($edumegRoster as $member): ?><li><?= h($member['full_name']) ?> · <?= h($member['email']) ?> · <?= $member['student_id']===null?'sin iniciar':'con partida' ?></li><?php endforeach; ?></ul></details><?php endif; ?></section><?php endif; ?>
+<?php if(isset($_SESSION['student_id'])): ?><section class="panel"><h2>Tu partida</h2><p>Estás jugando como <strong><?= h($_SESSION['student_name']) ?></strong>. <?= !empty($_SESSION['edumeg_identity'])?'Podés recuperar tu partida desde otro dispositivo ingresando con tu cuenta de EduMeg.':'Podés recuperar tu partida desde otro dispositivo con tu código de grupo, nombre y contraseña.' ?></p><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><button class="secondary" name="action" value="student_logout">Cerrar sesión de alumno</button></form></section><?php endif; ?>
+<?php if($edumegConfigured): ?><section class="panel"><h2>Ingresar con EduMeg</h2><p>Usá tu correo y contraseña de EduMeg. Tu docente debe importar primero el curso.</p><a class="button" href="edumeg_start.php" target="_top">Ingresar con EduMeg</a></section><?php endif; ?>
 <div class="group-grid"><section class="panel"><span class="eyebrow">ALUMNOS</span><h2><?= isset($_SESSION['student_id'])?'Cambiar de alumno':'Unirse o continuar' ?></h2><p>Usá el código de tu grupo y un nombre que tu docente reconozca.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Código del grupo <input name="code" required maxlength="8" autocomplete="off"></label><label>Tu nombre <input name="name" required minlength="2" maxlength="40" autocomplete="username"></label><label>Contraseña <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></label><div class="form-actions"><button name="action" value="student_register">Crear mi partida</button><button class="secondary" name="action" value="student_login">Continuar mi partida</button></div><p class="note">La primera vez, creá tu partida. Después, ingresá con los mismos datos.</p></form></section>
 <?php if(!$teacherId): ?><section class="panel"><span class="eyebrow">DOCENTES</span><h2>Crear o abrir un grupo</h2><p>Creá un grupo y compartí su código. La contraseña docente permite ver el avance.</p><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Código del grupo <input name="code" maxlength="8" autocomplete="off" placeholder="Solo para ingresar"></label><label>Nombre del grupo <input name="name" maxlength="40" placeholder="Solo para crear"></label><label>Contraseña docente <input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></label><div class="form-actions"><button name="action" value="create_class">Crear grupo</button><button class="secondary" name="action" value="teacher_login">Ingresar como docente</button></div></form></section><?php endif; ?></div>
 <?php if($class): ?><script src="group.js"></script><?php endif; ?></main></body></html>

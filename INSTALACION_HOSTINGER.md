@@ -129,3 +129,25 @@ El asistente solicita el correo y contraseña de Bambu y, si corresponde, un có
 MakerWorld puede cambiar sus servicios no documentados o rechazar la conexión. La vista automática admite perfiles de una sola placa para evitar mostrar una placa equivocada; otros perfiles y archivos 3MF pueden no ser compatibles. Si la conexión no está disponible, la ficha conserva una carga manual opcional. El juego no verifica la licencia comercial ni el tamaño real del modelo; comprobalo en MakerWorld y Bambu Studio. La animación es una simulación por altura.
 
 Los archivos 3D se guardan en `var/print_models`, fuera de `public_html`: creá la carpeta con permisos de escritura para PHP y respaldala junto con la base de datos. Activá las extensiones PHP `zip`, `curl` y `mbstring`, y permití conexiones HTTPS salientes a `api.bambulab.com` y al almacenamiento S3 autorizado que indique Bambu. La descarga automática acepta hasta 20 MB; la carga manual opcional admite hasta 8 MB y requiere `upload_max_filesize` de 8 MB y `post_max_size` de 9 MB. El contenido 3MF descomprimido está limitado a 48 MB.
+
+## Conectar con EduMeg
+
+La conexión necesita actualizar ambos sitios. En EduMeg, una administradora puede abrir
+su perfil → **Empresario SIL → Ver conexión** y crear una clave exclusiva. En el juego,
+copiá `config/edumeg.example.php` a `config/edumeg.local.php` y completá la dirección
+HTTPS de EduMeg y esa clave. Ambos archivos privados de conexión se excluyen de Git;
+no envíes claves por chat. Confirmá que `/config/edumeg.local.php` responde 403 o 404.
+
+En una instalación MySQL existente, ejecutá `php scripts/install_edumeg.php` desde la
+carpeta que contiene `src`; también se puede importar `database/003_edumeg_link.sql`.
+La migración solo añade tablas. La administradora ingresa al grupo docente del juego,
+autoriza la conexión con la clave y elige el curso de EduMeg. Reimportar actualiza
+nombres y correos sin borrar alumnos ni reemplazar partidas; un cambio de curso o una
+coincidencia conflictiva se detiene para su revisión. Los alumnos entran en **R →
+Ingresar con EduMeg**, usando su cuenta habitual. El juego no recibe la contraseña.
+
+No se asocian automáticamente cuentas anteriores del juego por nombre o correo: si hay
+partidas previas, deben conservarse y verificarse antes de cualquier vinculación manual.
+Si una cuenta cambia de curso, la transferencia de su partida requiere revisión; no se
+mueve ni se borra de manera automática. La clave concede al juego acceso de lectura a
+los cursos y listas de EduMeg: solo la administración debe conocerla.
