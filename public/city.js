@@ -1016,13 +1016,16 @@ function updateFoodDisplays(state){
    sign.texture.needsUpdate=true;
  }
 }
-const intro=document.querySelector('#onboarding');let introPending=true,introBusy=false;
+const intro=document.querySelector('#onboarding'),introInvitation=document.querySelector('#intro-invitation');let introPending=true,introBusy=false,introShown=false;
+function showIntroduction(){if(!introPending||!room.hidden)return;introShown=true;introInvitation.hidden=true;intro.hidden=false;keys.clear();}
 function syncIntro(state){
  introPending=state.onboarding?.status==='pending';
  document.querySelector('#intro-loading').hidden=true;document.querySelector('#intro-content').hidden=false;
  document.querySelector('#intro-start').textContent=state.onboarding?.resume?'Volver al juego →':'Comenzar a jugar →';
  document.querySelector('#intro-sheet-status').textContent=state.worksheet_ready?'✓ Tu planilla está revisada. Podés volver a abrirla o comenzar a jugar.':'Te sugerimos abrir primero la planilla, completar las fórmulas y revisarlas. Después podés volver aquí para empezar a comprar.';
- intro.hidden=!introPending||!room.hidden;
+ if(state.onboarding?.resume)introShown=true;
+ intro.hidden=!introPending||!introShown||!room.hidden;
+ introInvitation.hidden=!introPending||introShown||!room.hidden;
  if(introPending)keys.clear();
 }
 async function introAction(action){
@@ -1034,7 +1037,8 @@ async function introAction(action){
 document.querySelector('#intro-sheet').addEventListener('click',()=>{intro.hidden=true;openWorksheet();});
 document.querySelector('#intro-group').addEventListener('click',()=>{intro.hidden=true;openGroup();});
 document.querySelector('#intro-start').addEventListener('click',()=>introAction('start_game'));
-document.querySelector('#reopen-guide').addEventListener('click',()=>introAction('guide_open'));
+document.querySelector('#reopen-guide').addEventListener('click',()=>{introShown=true;introAction('guide_open');});
+document.querySelector('#intro-invitation-open').addEventListener('click',showIntroduction);
 let refreshPending=false;
 function refresh(){
   if(refreshPending)return Promise.resolve();refreshPending=true;
@@ -1076,7 +1080,7 @@ window.addEventListener('message',event=>{
   if(!['business-world-update','business-level-change','business-print-update'].includes(event.data?.type))return;
   room.hidden=true;frame.src='about:blank';if(event.data.type==='business-level-change')location.reload();else refresh();
 });
-window.addEventListener('keydown',e=>{if(!room.hidden||introPending)return;const k=e.key.toLowerCase();if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','e','h','p','r','n','c'].includes(k))e.preventDefault();if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k))onFirstMovement();if(k==='h'&&!e.repeat)setHelp(document.body.classList.contains('hud-hidden'));if(k==='e'&&!e.repeat){if(surveyNearby())openSurvey();else enter();}if(k==='p'&&!e.repeat)openWorksheet();if(k==='c'&&!e.repeat)openCart();if(k==='r'&&!e.repeat)openGroup();if(k==='n'&&!e.repeat)openLevels();keys.add(k);});
+window.addEventListener('keydown',e=>{if(!room.hidden)return;const k=e.key.toLowerCase(),movement=['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k);if(introPending){if(movement){e.preventDefault();showIntroduction();}return;}if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','e','h','p','r','n','c'].includes(k))e.preventDefault();if(movement)onFirstMovement();if(k==='h'&&!e.repeat)setHelp(document.body.classList.contains('hud-hidden'));if(k==='e'&&!e.repeat){if(surveyNearby())openSurvey();else enter();}if(k==='p'&&!e.repeat)openWorksheet();if(k==='c'&&!e.repeat)openCart();if(k==='r'&&!e.repeat)openGroup();if(k==='n'&&!e.repeat)openLevels();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 const surveyRaycaster=new THREE.Raycaster(),surveyPointer=new THREE.Vector2();let pointerStart=null;
 function clickSurvey(e){
@@ -1089,4 +1093,4 @@ function clickSurvey(e){
 canvas.addEventListener('pointerdown',e=>{pointerStart={x:e.clientX,y:e.clientY};if(e.pointerType!=='mouse')return;dragging=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!dragging)return;position.yaw-=(e.clientX-lastX)*.003;position.pitch=THREE.MathUtils.clamp(position.pitch-(e.clientY-lastY)*.002,-.6,.6);lastX=e.clientX;lastY=e.clientY;});
 canvas.addEventListener('pointerup',e=>{dragging=false;if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6)clickSurvey(e);pointerStart=null;});canvas.addEventListener('pointercancel',()=>{dragging=false;pointerStart=null;});
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();onFirstMovement();b.setPointerCapture(e.pointerId);keys.add(k)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(k));});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();if(introPending){showIntroduction();return;}onFirstMovement();b.setPointerCapture(e.pointerId);keys.add(k)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys.delete(k));});
