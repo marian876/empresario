@@ -132,7 +132,19 @@ Los archivos 3D se guardan en `var/print_models`, fuera de `public_html`: creá 
 
 ## Conectar con EduMeg
 
-La conexión necesita actualizar ambos sitios. En EduMeg, una administradora puede abrir
+Si ambos sitios están en la misma cuenta de hosting y ya están actualizados, la
+administración puede activar el vínculo sin copiar ni mostrar la clave ejecutando:
+
+```sh
+php scripts/activate_edumeg.php /ruta/privada/de/edumeg https://edumeg.proyectosmeg.es
+php scripts/check_edumeg.php
+```
+
+El primer comando no sobrescribe una conexión existente. Se debe ejecutar únicamente
+con autorización, porque concede al juego acceso de lectura a los cursos y sus alumnos.
+Después, la administradora puede consultar la clave en EduMeg para autorizar el curso.
+
+También se puede configurar manualmente. La conexión necesita actualizar ambos sitios. En EduMeg, una administradora puede abrir
 su perfil → **Empresario SIL → Ver conexión** y crear una clave exclusiva. En el juego,
 copiá `config/edumeg.example.php` a `config/edumeg.local.php` y completá la dirección
 HTTPS de EduMeg y esa clave. Ambos archivos privados de conexión se excluyen de Git;
