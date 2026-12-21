@@ -16,12 +16,12 @@ final class SchoolAccounts
         if($this->driver==='sqlite')$this->db->exec('CREATE TABLE IF NOT EXISTS school_accounts(student_id INTEGER PRIMARY KEY REFERENCES students(id),email TEXT NOT NULL COLLATE NOCASE UNIQUE,first_name TEXT NOT NULL,last_name TEXT NOT NULL,full_name TEXT NOT NULL); CREATE TABLE IF NOT EXISTS school_login_attempts(attempt_key TEXT PRIMARY KEY,attempts INTEGER NOT NULL,started_at INTEGER NOT NULL); CREATE TABLE IF NOT EXISTS password_resets(student_id INTEGER PRIMARY KEY REFERENCES students(id),requested_at INTEGER NOT NULL,code_hash TEXT,expires_at INTEGER,attempts INTEGER NOT NULL DEFAULT 0)');
         else {$this->db->query('SELECT student_id,email FROM bt_school_accounts LIMIT 0');$this->db->query('SELECT attempt_key FROM bt_school_login_attempts LIMIT 0');}
     }
-    private static function courseAllowed(string $name):bool{return in_array(mb_strtoupper(trim($name),'UTF-8'),['9A','9B','9C','1A','1B','2A','2B','3A','3B','3C'],true);}
+    private static function courseAllowed(string $name):bool{return in_array(mb_strtoupper(trim($name),'UTF-8'),['9A','9B','9C','1A','1B','2A','2B','3A','3B','3C','DOCENTE'],true);}
     public function courses():array
     {
         $rows=$this->db->query("SELECT id,name FROM {$this->classes} ORDER BY name,id")->fetchAll(PDO::FETCH_ASSOC);
         $out=[];$seen=[];foreach($rows as $row){$key=mb_strtoupper(trim($row['name']),'UTF-8');if(self::courseAllowed($key)&&!isset($seen[$key])){$out[]=$row;$seen[$key]=true;}}
-        $order=array_flip(['9A','9B','9C','1A','1B','2A','2B','3A','3B','3C']);usort($out,fn($a,$b)=>$order[mb_strtoupper(trim($a['name']),'UTF-8')]<=>$order[mb_strtoupper(trim($b['name']),'UTF-8')]);
+        $order=array_flip(['9A','9B','9C','1A','1B','2A','2B','3A','3B','3C','DOCENTE']);usort($out,fn($a,$b)=>$order[mb_strtoupper(trim($a['name']),'UTF-8')]<=>$order[mb_strtoupper(trim($b['name']),'UTF-8')]);
         return $out;
     }
     private static function email(string $email):string{return mb_strtolower(trim($email),'UTF-8');}

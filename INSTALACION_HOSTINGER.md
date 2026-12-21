@@ -75,7 +75,7 @@ Para actualizar una instalación anterior, ejecutá también
 MySQL. En instalaciones con la versión anterior de EduMeg ejecutá una sola vez
 `database/006_reunir_modalidades.sql`: permite que dos modalidades de una sección
 apunten al mismo curso. Estas migraciones no borran partidas.
-Con `php scripts/provision_courses.php` se crean los diez cursos solicitados sin
+Con `php scripts/provision_courses.php` se crean los cursos solicitados, incluido Docente, sin
 alterar alumnos. Para crear la primera administradora de forma privada, ejecutá
 `php scripts/create_admin.php` en la terminal del servidor y completá los datos allí;
 solo funciona si todavía no existe ningún usuario del equipo. Luego el panel está en
