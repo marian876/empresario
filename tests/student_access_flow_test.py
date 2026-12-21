@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as folder:
         for _ in range(100):
             try:get(teacher,'group.php');break
             except OSError:time.sleep(.05)
-        url,page=get(student,'world.php'); assert url.endswith('/entrada.php') and 'Las buenas ideas' in page
+        url,page=get(student,'world.php'); assert url.endswith('/entrada.php') and 'Tu lugar en el barrio' in page
         for path in ['index.php?state=1','makerworld.php','model3d.php','model3d_auto.php']:
             try:get(student,path);raise AssertionError('permitió acceso sin sesión: '+path)
             except urllib.error.HTTPError as e: assert e.code==401

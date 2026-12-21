@@ -28,6 +28,7 @@ with tempfile.TemporaryDirectory() as folder:
   for _ in range(60):
    try:get(teacher,gb+'group.php');break
    except OSError:time.sleep(.05)
+  assert 'Ingresar con EduMeg' in get(student,gb+'group.php?entry=1')
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='teacher_login',code=groupcode,password='docente123')
   assert 'VISTA DOCENTE' in page
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_admin_login',link_key='incorrecta')
