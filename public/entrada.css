@@ -29,14 +29,23 @@ select:focus-visible {
     background: #705039;
 }
 
+.welcome-view {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    z-index: -1;
+    --image-align: 50%;
+}
+
 .welcome-scene {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: center;
-    z-index: -1;
+    object-position: var(--image-align) center;
+    transform-origin: var(--counter-x, 43%) var(--counter-y, 55%);
+    transform: translateX(var(--look-x, 0px)) scale(var(--walk-zoom, 1));
 }
 
 .entry-room {
@@ -127,20 +136,59 @@ select:focus-visible {
     background: #f6f1e5;
 }
 
-.welcome-launcher {
+.welcome-walk {
     position: absolute;
-    inset: 24px 24px auto auto;
-    padding: 10px 16px;
-    border: 1px solid #d8b77d;
-    border-radius: 10px;
-    background: #184e3c;
+    bottom: max(20px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px 8px 15px;
+    border: 1px solid #e0c390;
+    border-radius: 13px;
+    background: #1a493af5;
     color: #fffaf0;
-    cursor: pointer;
     box-shadow: 0 4px 16px #2d1a0d52;
 }
 
-.welcome-launcher span {
-    margin-left: 6px;
+.welcome-walk[hidden], #welcome-counter[hidden] {
+    display: none;
+}
+
+.welcome-walk button, #welcome-counter {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #e0c390;
+    border-radius: 9px;
+    background: #fff0ce;
+    color: #214c38;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.welcome-walk button:hover, #welcome-counter:hover {
+    background: #ffe4a6;
+}
+
+#welcome-counter {
+    position: absolute;
+    top: var(--counter-y, 55%);
+    left: calc(var(--counter-x, 43%) + var(--look-x, 0px));
+    transform: translate(-50%, -50%);
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: 0 3px 14px #39291966;
+}
+
+.welcome-walk kbd {
+    padding: 2px 5px;
+    border: 1px solid #ffffff44;
+    border-radius: 4px;
+    font: inherit;
 }
 
 .entry-page {
@@ -290,9 +338,12 @@ select:focus-visible {
         padding: 0 12px 12px;
     }
 
-    .welcome-scene {
-        height: 51%;
-        object-position: 40% 25%;
+    .welcome-view {
+        --image-align: 40%;
+    }
+
+    .welcome:has(.entry-room:not([hidden])) .welcome-view {
+        bottom: 49%;
     }
 
     .entry-room {
@@ -321,7 +372,11 @@ select:focus-visible {
         padding: 13px 15px 16px;
     }
 
-    .welcome:has(.entry-room[hidden]) .welcome-scene {
-        height: 100%;
+    .welcome-walk {
+        font-size: 13px;
+    }
+
+    .welcome-keys {
+        display: none;
     }
 }
