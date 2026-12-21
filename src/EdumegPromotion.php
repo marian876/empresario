@@ -8,7 +8,7 @@ final class EdumegPromotion
     public static function destination(string $name): ?string
     {
         $name=trim($name);
-        if(!preg_match('/^([12])([ABC])(?:\s+(?:BATAN|BATIN))?$/iu', $name, $m))return null;
+        if(!preg_match('/^([12])([ABC])(?:\s+BATAN)?$/iu', $name, $m))return null;
         $destination=((int)$m[1]+1).strtoupper($m[2]);
         return in_array($destination,['2A','2B','3A','3B','3C'],true)?$destination:null;
     }

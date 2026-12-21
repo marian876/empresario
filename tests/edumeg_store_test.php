@@ -10,8 +10,8 @@ $file=tempnam(sys_get_temp_dir(),'tycoon-edumeg-');
 try{
  $game=new GameStore($file);$class=$game->createClass('2A','docente123');try{$game->registerStudent($class['code'],'~edumeg:11','alumno123',[],[]);throw new RuntimeException('permitió nombre reservado');}catch(DomainException $e){}$class2=$game->createClass('2B','docente123');$link=new EdumegStore($file);
  $source=['course'=>['id'=>4,'name'=>'1A BATAN'],'students'=>[['id'=>11,'email'=>'ANA@example.test','name'=>'Pérez, Ana','courseId'=>4],['id'=>12,'email'=>'luis@example.test','name'=>'Pérez, Ana','courseId'=>4]]];
- checkLink(EdumegPromotion::destination('1A BATAN')==='2A' && EdumegPromotion::destination('1A BATIN')==='2A' && EdumegPromotion::destination('2C BATAN')==='3C','promueve conservando sección y modalidad');
- foreach(['3A','Pruebas','Taller','1A PRIMARIA','2C EXTRA'] as $excluded){
+ checkLink(EdumegPromotion::destination('1A BATAN')==='2A' && EdumegPromotion::destination('1A BATIN')===null && EdumegPromotion::destination('2C BATAN')==='3C','promueve solo BATAN conservando sección');
+ foreach(['3A','Pruebas','Taller','1A PRIMARIA','2C EXTRA','1A BATIN'] as $excluded){
   checkLink(EdumegPromotion::destination($excluded)===null,'excluye '.$excluded);
   $denied=$source;$denied['course']['name']=$excluded;
   try{$link->import($class['id'],$denied);throw new RuntimeException('permitió importar '.$excluded);}catch(DomainException $e){}
@@ -26,8 +26,6 @@ try{
  try{$link->import($class2['id'],$source);throw new RuntimeException('permitió duplicar vínculo');}catch(DomainException $e){}
  $bad=$source;$bad['students'][1]['email']='ana@example.test';try{$link->import($class['id'],$bad);throw new RuntimeException('permitió correos duplicados');}catch(DomainException $e){}
  checkLink($game->load($a['id'])['cash']===456&&count($link->rosterFor($class['id']))===2,'errores no alteran partidas ni roster');
- $second=['course'=>['id'=>10,'name'=>'1A BATIN'],'students'=>[['id'=>13,'email'=>'otra@example.test','name'=>'Otra, Alumna','courseId'=>10]]];
- checkLink($link->import($class['id'],$second)===1&&count($link->rosterFor($class['id']))===3&&count($link->coursesFor($class['id']))===2,'dos modalidades se reúnen en la misma sección');
- $third=$link->enter(['id'=>13,'courseId'=>10,'email'=>'otra@example.test']);checkLink($third['classroom_id']===$class['id']&&$game->load($a['id'])['cash']===456,'conserva identidad y partida al reunir modalidades');
+ $third=$link->enter(['id'=>13,'courseId'=>10,'courseName'=>'2A BATAN','name'=>'Otra, Alumna','email'=>'otra@example.test']);checkLink($third['classroom_id']===$class['id']&&count($link->rosterFor($class['id']))===3&&$game->load($a['id'])['cash']===456,'cuenta compartida individual sin reimportar');
  echo "Importación EduMeg y vínculo estable de partidas: correctos\n";
 }finally{foreach([$file,$file.'-wal',$file.'-shm'] as $path)@unlink($path);}

@@ -73,3 +73,13 @@ CREATE TABLE IF NOT EXISTS bt_school_login_attempts (
 CREATE TABLE IF NOT EXISTS bt_staff_users (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,email VARCHAR(255) NOT NULL UNIQUE,name VARCHAR(191) NOT NULL,role VARCHAR(20) NOT NULL,password_hash VARCHAR(255) NOT NULL,active TINYINT(1) NOT NULL DEFAULT 1,created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS bt_staff_courses (staff_id BIGINT UNSIGNED NOT NULL,classroom_id BIGINT UNSIGNED NOT NULL,PRIMARY KEY(staff_id,classroom_id),FOREIGN KEY(staff_id) REFERENCES bt_staff_users(id),FOREIGN KEY(classroom_id) REFERENCES bt_classrooms(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS bt_password_resets (student_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,requested_at BIGINT NOT NULL,code_hash VARCHAR(255) NULL,expires_at BIGINT NULL,attempts INT NOT NULL DEFAULT 0,FOREIGN KEY(student_id) REFERENCES bt_students(id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Vínculos creados individualmente después de autenticarse en EduMeg.
+CREATE TABLE IF NOT EXISTS bt_edumeg_direct_students (
+    edumeg_student_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    classroom_id BIGINT UNSIGNED NOT NULL,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    full_name VARCHAR(191) NOT NULL,
+    student_id BIGINT UNSIGNED NOT NULL UNIQUE,
+    CONSTRAINT bt_edu_direct_class_fk FOREIGN KEY (classroom_id) REFERENCES bt_classrooms(id),
+    CONSTRAINT bt_edu_direct_student_fk FOREIGN KEY (student_id) REFERENCES bt_students(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

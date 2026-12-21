@@ -50,7 +50,10 @@ final class AdminStore
         foreach($rows as &$row)$row['source']='local';unset($row);
         $edu='SELECT e.student_id AS id,e.classroom_id,c.name AS course,e.email,e.full_name,s.summary,NULL AS requested_at,NULL AS expires_at FROM '.$this->t('edumeg_students').' e JOIN '.$this->t('classrooms').' c ON c.id=e.classroom_id LEFT JOIN '.$this->t('students').' s ON s.id=e.student_id LEFT JOIN '.$this->t('school_accounts').' a ON a.student_id=e.student_id';
         if($staff['role']!=='administrador'){$edu.=' JOIN '.$this->t('staff_courses').' sc ON sc.classroom_id=e.classroom_id AND sc.staff_id=?';$q=$this->db->prepare($edu.' WHERE a.student_id IS NULL');$q->execute([$staff['id']]);$external=$q->fetchAll(PDO::FETCH_ASSOC);}else $external=$this->db->query($edu.' WHERE a.student_id IS NULL')->fetchAll(PDO::FETCH_ASSOC);
-        foreach($external as &$row)$row['source']='edumeg';unset($row);return array_merge($rows,$external);
+        foreach($external as &$row)$row['source']='edumeg';unset($row);
+        $direct='SELECT e.student_id AS id,e.classroom_id,c.name AS course,e.email,e.full_name,s.summary,NULL AS requested_at,NULL AS expires_at FROM '.$this->t('edumeg_direct_students').' e JOIN '.$this->t('classrooms').' c ON c.id=e.classroom_id JOIN '.$this->t('students').' s ON s.id=e.student_id LEFT JOIN '.$this->t('school_accounts').' a ON a.student_id=e.student_id';
+        if($staff['role']!=='administrador'){$direct.=' JOIN '.$this->t('staff_courses').' sc ON sc.classroom_id=e.classroom_id AND sc.staff_id=?';$q=$this->db->prepare($direct.' WHERE a.student_id IS NULL');$q->execute([$staff['id']]);$new=$q->fetchAll(PDO::FETCH_ASSOC);}else $new=$this->db->query($direct.' WHERE a.student_id IS NULL')->fetchAll(PDO::FETCH_ASSOC);
+        foreach($new as &$row)$row['source']='edumeg';unset($row);return array_merge($rows,$external,$new);
     }
     public function setRole(int $id,string $role,bool $active):void
     {
@@ -69,6 +72,9 @@ final class AdminStore
     public function grantReset(array $staff,int $studentId):string
     {
         $allowed=false;foreach($this->students($staff) as $s)if($s['source']==='local'&&(int)$s['id']===$studentId&&!empty($s['requested_at'])){$allowed=true;break;}if(!$allowed)throw new DomainException('No hay una solicitud disponible para este alumno.');
-        $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);$q=$this->db->prepare('UPDATE '.$this->t('password_resets').' SET code_hash=?,expires_at=?,attempts=0 WHERE student_id=?');$q->execute([password_hash($code,PASSWORD_DEFAULT),time()+900,$studentId]);return $code;
+        $q=$this->db->prepare('SELECT edumeg_student_id,email FROM '.$this->t('edumeg_students').' WHERE student_id=? UNION ALL SELECT edumeg_student_id,email FROM '.$this->t('edumeg_direct_students').' WHERE student_id=?');$q->execute([$studentId,$studentId]);$external=$q->fetch(PDO::FETCH_ASSOC);
+        if($external){require_once __DIR__.'/EdumegClient.php';$code=(new EdumegClient())->grantStudentReset((int)$external['edumeg_student_id'],(string)$external['email']);}
+        else $code=str_pad((string)random_int(0,999999),6,'0',STR_PAD_LEFT);
+        $q=$this->db->prepare('UPDATE '.$this->t('password_resets').' SET code_hash=?,expires_at=?,attempts=0 WHERE student_id=?');$q->execute([password_hash($code,PASSWORD_DEFAULT),time()+900,$studentId]);return $code;
     }
 }

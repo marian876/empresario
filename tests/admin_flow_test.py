@@ -29,7 +29,7 @@ with tempfile.TemporaryDirectory() as folder:
   post(admin,'admin.php',csrf=token(admin),action='login',email='admin@example.test',password='adminpass123')
   post(teacher,'admin.php',csrf=token(teacher),action='login',email='teacher@example.test',password='teacherpass123')
   teacherpage=get(teacher,'admin.php');assert 'ana@alumnos' in teacherpage and 'luis@alumnos' not in teacherpage
-  duplicate=post(visitor,'group.php',csrf=token(visitor,'group.php'),action='school_register',first_name='Luz',last_name='Importada',email='luz@alumnos.sil.edu.py',course_id=cid,password='nuevo123',password2='nuevo123');assert 'ya fue importado' in duplicate
+  duplicate=post(visitor,'group.php',csrf=token(visitor,'group.php'),action='school_register',first_name='Luz',last_name='Importada',email='luz@alumnos.sil.edu.py',course_id=cid,password='nuevo123',password2='nuevo123');assert 'Ya existe una cuenta' in duplicate
   denied=post(teacher,'admin.php',csrf=token(teacher),action='open_course',course_id=othercid);assert 'No tenés acceso' in denied
   denied=post(teacher,'admin.php',csrf=token(teacher),action='set_role',staff_id=tid,role='administrador',active='1');assert 'Solo la administración' in denied
   msg=post(student,'group.php',csrf=token(student,'group.php'),action='request_reset',email='ana@alumnos.sil.edu.py');assert 'solicitud quedó registrada' in msg
@@ -40,8 +40,7 @@ with tempfile.TemporaryDirectory() as folder:
   bad=post(visitor,'group.php',csrf=token(visitor,'group.php'),action='reset_password',email='ana@alumnos.sil.edu.py',code=code,password='otrapass',password2='otrapass');assert 'incorrecto o venció' in bad
   post(visitor,'group.php',csrf=token(visitor,'group.php'),action='request_reset',email='luz@alumnos.sil.edu.py')
   page=get(admin,'admin.php');assert page.count('luz@alumnos.sil.edu.py')==1
-  page=post(admin,'admin.php',csrf=token(admin),action='grant_reset',student_id=importedid);code2=re.search(r'Código temporal: (\d{6})',page).group(1)
-  post(visitor,'group.php',csrf=token(visitor,'group.php'),action='reset_password',email='luz@alumnos.sil.edu.py',code=code2,password='nuevo123',password2='nuevo123')
+  # La recuperación de EduMeg se verifica con los dos servidores reales en edumeg_link_flow_test.py.
   check="require 'src/EconomicEngine.php';require 'src/GameStore.php';$g=new BusinessTycoon\\GameStore();echo $g->load("+str(importedid)+")[\"value\"];"
   assert subprocess.check_output(['php','-r',check],cwd=root,env=env,text=True)=='77'
   msg=post(admin,'admin.php',csrf=token(admin),action='set_role',staff_id=1,role='docente',active='1');assert 'al menos una persona administradora' in msg

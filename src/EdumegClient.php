@@ -26,6 +26,15 @@ final class EdumegClient
     public function redeem(string $code,string $state):array{return $this->request('redeem',['code'=>$code,'state'=>$state])['student']??[];}
     public function redeemStaff(string $code,string $state):array{return $this->request('staff_redeem',['code'=>$code,'state'=>$state])['staff']??[];}
     public function staffStatus(int $id):array{return $this->request('staff_status',['id'=>$id])['staff']??[];}
+    public function grantStudentReset(int $id,string $email):string
+    {
+        $code=(string)($this->request('student_reset_grant',['id'=>$id,'email'=>$email])['code']??'');
+        if(!preg_match('/^[0-9]{6}$/D',$code))throw new DomainException('No se pudo habilitar el acceso temporal.');return $code;
+    }
+    public function finishStudentReset(int $id,string $email,string $code,string $password):void
+    {
+        $this->request('student_reset_finish',['id'=>$id,'email'=>$email,'code'=>$code,'password'=>$password]);
+    }
     private function request(string $action,?array $post=null):array
     {
         $ch=curl_init($this->base.'/empresario_api.php?action='.$action);

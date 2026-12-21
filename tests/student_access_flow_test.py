@@ -32,6 +32,7 @@ with tempfile.TemporaryDirectory() as folder:
             assert get(student,path)[0].endswith('/entrada.php')
         _,page=post(teacher,'group.php',csrf=token(teacher),action='teacher_login',code=code,password='docente123')
         assert 'VISTA DOCENTE' in page
+        entry=get(teacher,'group.php?entry=1')[1];assert 'VISTA DOCENTE' not in entry and 'GRUPO ACTUAL' not in entry and 'identify_login' in entry
         page=get(student,'group.php')[1]; course=re.search(r'<option value="(\d+)">2A</option>',page).group(1)
         form=dict(first_name='Ana María',last_name='Pérez',email='ana@alumnos.sil.edu.py',course_id=course,password='alumno123',password2='alumno123')
         _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'email':'ana@example.com'}));assert 'correo del colegio' in bad
@@ -39,12 +40,14 @@ with tempfile.TemporaryDirectory() as folder:
         _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'course_id':'999999'}));assert 'curso disponible' in bad
         url,page=post(student,'group.php',csrf=token(student),action='school_register',**form)
         assert url.endswith('/world.php') and 'Bienvenido al barrio' in page
+        page=get(student,'group.php?inside=1')[1];assert 'Tu partida' in page and 'Crear cuenta' not in page and 'Olvidé mi contraseña' not in page and 'school_login' not in page
         ranking=json.loads(get(student,'group.php?json=1')[1]);assert ranking['rows'][0]['name']=='Pérez, Ana María'
         _,bad=post(other,'group.php',csrf=token(other),action='school_register',**form);assert 'Ya existe una cuenta' in bad
         state=json.loads(get(student,'index.php?state=1')[1]);assert state['cash']==1000000
         post(student,'index.php?place=map',place='map',action='start_game')
         post(student,'group.php',csrf=token(student),action='student_logout')
         assert get(student,'world.php')[0].endswith('/entrada.php')
+        _,step=post(other,'group.php?entry=1',csrf=token(other),action='identify_login',email=form['email']);assert 'Contraseña' in step and form['email'] in step and 'Ingresar con EduMeg' not in step
         _,bad=post(other,'group.php',csrf=token(other),action='school_login',email=form['email'],password='incorrecto');assert 'incorrectos' in bad
         url,page=post(other,'group.php',csrf=token(other),action='school_login',email=form['email'],password='alumno123')
         assert url.endswith('/world.php') and json.loads(get(other,'index.php?state=1')[1])['onboarding']['status']=='completed'

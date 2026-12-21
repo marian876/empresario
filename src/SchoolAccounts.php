@@ -36,7 +36,7 @@ final class SchoolAccounts
         $available=array_column($this->courses(),'id');if(!in_array($course,array_map('intval',$available),true))throw new DomainException('Elegí un curso disponible.');
         require_once __DIR__.'/EdumegStore.php';new EdumegStore($this->driver==='sqlite'?(string)$this->db->query('PRAGMA database_list')->fetch(PDO::FETCH_ASSOC)['file']:null);
         $eduTable=($this->driver==='mysql'?'bt_':'').'edumeg_students';$q=$this->db->prepare("SELECT 1 FROM {$eduTable} WHERE email=?");$q->execute([$email]);
-        if($q->fetchColumn())throw new DomainException('Este correo ya fue importado de EduMeg. Elegí «Ingresar con EduMeg» o solicitá acceso temporal.');
+        if($q->fetchColumn())throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión o solicitá acceso temporal.');
         $this->db->beginTransaction();
         try{
             $q=$this->db->prepare("SELECT 1 FROM {$this->accounts} WHERE email=?");$q->execute([$email]);if($q->fetchColumn())throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión.');
@@ -52,8 +52,15 @@ final class SchoolAccounts
         $sql=$this->driver==='mysql'?"INSERT INTO {$this->attempts}(attempt_key,attempts,started_at) VALUES(?,1,?) ON DUPLICATE KEY UPDATE attempts=IF(started_at<?,1,attempts+1),started_at=IF(started_at<?,VALUES(started_at),started_at)":"INSERT INTO {$this->attempts}(attempt_key,attempts,started_at) VALUES(?,1,?) ON CONFLICT(attempt_key) DO UPDATE SET attempts=CASE WHEN started_at<? THEN 1 ELSE attempts+1 END,started_at=CASE WHEN started_at<? THEN excluded.started_at ELSE started_at END";
         $q=$this->db->prepare($sql);$q->execute([$key,$now,$now-900,$now-900]);$q=$this->db->prepare("SELECT attempts FROM {$this->attempts} WHERE attempt_key=?");$q->execute([$key]);if((int)$q->fetchColumn()>15)throw new DomainException('Demasiados intentos. Esperá 15 minutos y volvé a probar.');
         $q=$this->db->prepare("SELECT s.id,s.classroom_id,s.password_hash,a.full_name FROM {$this->accounts} a JOIN {$this->students} s ON s.id=a.student_id WHERE a.email=?");$q->execute([$email]);$row=$q->fetch(PDO::FETCH_ASSOC);
-        if(!$row||!password_verify($password,$row['password_hash']))throw new DomainException('Correo o contraseña incorrectos. Si tu cuenta fue importada, elegí «Ingresar con EduMeg».');
+        if(!$row||!password_verify($password,$row['password_hash']))throw new DomainException('Correo o contraseña incorrectos.');
         $this->db->prepare("DELETE FROM {$this->attempts} WHERE attempt_key=?")->execute([$key]);return ['id'=>(int)$row['id'],'classroom_id'=>(int)$row['classroom_id'],'name'=>$row['full_name']];
+    }
+    /** Conserva el acceso de partidas antiguas que no están vinculadas a EduMeg. */
+    public function hasLocalAccount(string $email):bool
+    {
+        $email=self::email($email);$prefix=$this->driver==='mysql'?'bt_':'';require_once __DIR__.'/EdumegStore.php';new EdumegStore($this->driver==='sqlite'?(string)$this->db->query('PRAGMA database_list')->fetch(PDO::FETCH_ASSOC)['file']:null);
+        $q=$this->db->prepare("SELECT 1 FROM {$prefix}edumeg_students WHERE email=? UNION ALL SELECT 1 FROM {$prefix}edumeg_direct_students WHERE email=?");$q->execute([$email,$email]);if($q->fetchColumn())return false;
+        $q=$this->db->prepare("SELECT 1 FROM {$this->accounts} WHERE email=?");$q->execute([$email]);return (bool)$q->fetchColumn();
     }
     public function requestReset(string $email):void
     {
@@ -62,9 +69,11 @@ final class SchoolAccounts
             // Una cuenta importada puede recibir un acceso local solo después de que
             // el equipo apruebe un código. Nunca se copia la contraseña de EduMeg.
             require_once __DIR__.'/EdumegStore.php';$link=new EdumegStore($this->driver==='sqlite'?(string)$this->db->query('PRAGMA database_list')->fetch(PDO::FETCH_ASSOC)['file']:null);
-            $roster=($this->driver==='mysql'?'bt_':'').'edumeg_students';$q=$this->db->prepare("SELECT edumeg_student_id,edumeg_course_id,email,full_name FROM {$roster} WHERE email=?");$q->execute([$email]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
-            if(count($rows)!==1)return;$r=$rows[0];
-            $student=$link->enter(['id'=>(int)$r['edumeg_student_id'],'courseId'=>(int)$r['edumeg_course_id'],'email'=>$email]);$id=$student['id'];
+            $prefix=$this->driver==='mysql'?'bt_':'';$roster=$prefix.'edumeg_students';$q=$this->db->prepare("SELECT student_id,full_name FROM {$prefix}edumeg_direct_students WHERE email=?");$q->execute([$email]);$r=$q->fetch(PDO::FETCH_ASSOC);
+            if($r)$id=$r['student_id'];else{
+                $q=$this->db->prepare("SELECT edumeg_student_id,edumeg_course_id,email,full_name FROM {$roster} WHERE email=?");$q->execute([$email]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
+                if(count($rows)!==1)return;$r=$rows[0];$student=$link->enter(['id'=>(int)$r['edumeg_student_id'],'courseId'=>(int)$r['edumeg_course_id'],'email'=>$email]);$id=$student['id'];
+            }
             $parts=explode(',',(string)$r['full_name'],2);$last=trim($parts[0]);$first=trim($parts[1]??$parts[0]);
             try{$this->db->prepare("INSERT INTO {$this->accounts}(student_id,email,first_name,last_name,full_name) VALUES(?,?,?,?,?)")->execute([$id,$email,$first,$last,$r['full_name']]);}
             catch(\PDOException $e){if($e->getCode()!=='23000')throw $e;$q=$this->db->prepare("SELECT student_id FROM {$this->accounts} WHERE email=?");$q->execute([$email]);$id=$q->fetchColumn();if(!$id)return;}
@@ -80,7 +89,10 @@ final class SchoolAccounts
             $lock=$this->driver==='mysql'?' FOR UPDATE':'';$q=$this->db->prepare("SELECT s.id,s.classroom_id,a.full_name,r.code_hash,r.expires_at,r.attempts FROM {$this->accounts} a JOIN {$this->students} s ON s.id=a.student_id JOIN {$table} r ON r.student_id=s.id WHERE a.email=?".$lock);$q->execute([self::email($email)]);$r=$q->fetch(PDO::FETCH_ASSOC);
             if(!$r||empty($r['code_hash'])||(int)$r['expires_at']<time()||(int)$r['attempts']>=5)throw new DomainException('El código es incorrecto o venció. Pedí un nuevo acceso temporal.');
             if(!password_verify($code,$r['code_hash'])){$this->db->prepare("UPDATE {$table} SET attempts=attempts+1 WHERE student_id=?")->execute([$r['id']]);$this->db->commit();throw new DomainException('El código es incorrecto o venció. Pedí un nuevo acceso temporal.');}
-            $this->db->prepare("UPDATE {$this->students} SET password_hash=? WHERE id=?")->execute([password_hash($password,PASSWORD_DEFAULT),$r['id']]);$this->db->prepare("DELETE FROM {$table} WHERE student_id=?")->execute([$r['id']]);$this->db->commit();return ['id'=>(int)$r['id'],'classroom_id'=>(int)$r['classroom_id'],'name'=>$r['full_name']];
+            $prefix=$this->driver==='mysql'?'bt_':'';$q=$this->db->prepare("SELECT edumeg_student_id,email FROM {$prefix}edumeg_students WHERE student_id=? UNION ALL SELECT edumeg_student_id,email FROM {$prefix}edumeg_direct_students WHERE student_id=?");$q->execute([$r['id'],$r['id']]);$external=$q->fetch(PDO::FETCH_ASSOC);
+            if($external){require_once __DIR__.'/EdumegClient.php';(new EdumegClient())->finishStudentReset((int)$external['edumeg_student_id'],(string)$external['email'],$code,$password);}
+            else $this->db->prepare("UPDATE {$this->students} SET password_hash=? WHERE id=?")->execute([password_hash($password,PASSWORD_DEFAULT),$r['id']]);
+            $this->db->prepare("DELETE FROM {$table} WHERE student_id=?")->execute([$r['id']]);$this->db->commit();return ['id'=>(int)$r['id'],'classroom_id'=>(int)$r['classroom_id'],'name'=>$r['full_name']];
         }catch(\Throwable $e){if($this->db->inTransaction())$this->db->rollBack();throw $e;}
     }
 }

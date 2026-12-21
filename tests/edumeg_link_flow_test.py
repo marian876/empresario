@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as folder:
   for _ in range(60):
    try:get(teacher,gb+'group.php');break
    except OSError:time.sleep(.05)
-  assert 'Ingresar con EduMeg' in get(student,gb+'group.php?entry=1')
+  entry=get(student,gb+'group.php?entry=1');assert 'Ingresar con EduMeg' not in entry and 'identify_login' in entry
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='teacher_login',code=groupcode,password='docente123')
   assert 'VISTA DOCENTE' in page
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_admin_login',link_key='incorrecta')
@@ -41,7 +41,8 @@ with tempfile.TemporaryDirectory() as folder:
   page=post(teacher,gb+'group.php',csrf=token(teacher),action='edumeg_import',course_id=str(course))
   assert 'Se revisaron 1 alumnos' in page and 'Pérez, Ana' in page and 'sin iniciar' in page
   # El navegador recibe un estado nuevo, inicia sesión en EduMeg y devuelve el código al juego.
-  start=get(student,gb+'edumeg_start.php');state=re.search(r'name="state" value="([a-f0-9]{64})"',start).group(1)
+  relay=post(student,gb+'group.php?entry=1',csrf=token(student),action='identify_login',email='ana@alumnos.sil.edu.py');state=re.search(r'name="state" value="([a-f0-9]{64})"',relay).group(1)
+  start=post(student,eb+'empresario_acceso.php',intent='identify',state=state,email='ana@alumnos.sil.edu.py');assert 'ana@alumnos.sil.edu.py' in start
   csrfedu=html.unescape(re.search(r'name="_csrf" value="([a-f0-9]+)"',start).group(1))
   wrong=post(student,eb+'empresario_acceso.php',state=state,_csrf=csrfedu,email='ana@alumnos.sil.edu.py',password='incorrecta')
   assert 'Correo o contraseña incorrectos' in wrong

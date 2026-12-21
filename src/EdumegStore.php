@@ -9,13 +9,14 @@ require_once __DIR__.'/EdumegPromotion.php';
 /** Relaciona identidades estables de EduMeg con partidas sin mezclar cuentas anteriores. */
 final class EdumegStore
 {
-    private PDO $db;private string $driver;private string $classes;private string $students;private string $courses;private string $roster;
+    private PDO $db;private string $driver;private string $classes;private string $students;private string $courses;private string $roster;private string $direct;
     public function __construct(?string $path=null)
     {
         [$this->db,$this->driver]=Database::connect($path);$prefix=$this->driver==='mysql'?'bt_':'';
-        $this->classes=$prefix.'classrooms';$this->students=$prefix.'students';$this->courses=$prefix.'edumeg_courses';$this->roster=$prefix.'edumeg_students';
+        $this->classes=$prefix.'classrooms';$this->students=$prefix.'students';$this->courses=$prefix.'edumeg_courses';$this->roster=$prefix.'edumeg_students';$this->direct=$prefix.'edumeg_direct_students';
         if($this->driver==='sqlite')$this->db->exec('CREATE TABLE IF NOT EXISTS edumeg_courses (edumeg_course_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL REFERENCES classrooms(id),course_name TEXT NOT NULL);
-          CREATE TABLE IF NOT EXISTS edumeg_students (edumeg_student_id INTEGER PRIMARY KEY,edumeg_course_id INTEGER NOT NULL REFERENCES edumeg_courses(edumeg_course_id),classroom_id INTEGER NOT NULL REFERENCES classrooms(id),email TEXT NOT NULL COLLATE NOCASE,full_name TEXT NOT NULL,student_id INTEGER UNIQUE REFERENCES students(id),UNIQUE(edumeg_course_id,email))');
+          CREATE TABLE IF NOT EXISTS edumeg_students (edumeg_student_id INTEGER PRIMARY KEY,edumeg_course_id INTEGER NOT NULL REFERENCES edumeg_courses(edumeg_course_id),classroom_id INTEGER NOT NULL REFERENCES classrooms(id),email TEXT NOT NULL COLLATE NOCASE,full_name TEXT NOT NULL,student_id INTEGER UNIQUE REFERENCES students(id),UNIQUE(edumeg_course_id,email));
+          CREATE TABLE IF NOT EXISTS edumeg_direct_students(edumeg_student_id INTEGER PRIMARY KEY, classroom_id INTEGER NOT NULL REFERENCES classrooms(id),email TEXT NOT NULL COLLATE NOCASE UNIQUE,full_name TEXT NOT NULL,student_id INTEGER NOT NULL UNIQUE REFERENCES students(id))');
         else try{$this->db->query('SELECT edumeg_student_id FROM bt_edumeg_students LIMIT 0');$this->db->query('SELECT edumeg_course_id FROM bt_edumeg_courses LIMIT 0');}
         catch(\Throwable $e){throw new DomainException('Falta actualizar la base de datos para EduMeg.');}
     }
@@ -62,7 +63,8 @@ final class EdumegStore
         try{
             $sql="SELECT * FROM {$this->roster} WHERE edumeg_student_id=?".($this->driver==='mysql'?' FOR UPDATE':'');
             $q=$this->db->prepare($sql);$q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);
-            if(!$row||(int)$row['edumeg_course_id']!==$course||mb_strtolower((string)$row['email'],'UTF-8')!==$email)throw new DomainException('Tu docente debe actualizar la importación del curso de EduMeg antes de que puedas ingresar.');
+            if(!$row){$this->db->rollBack();return $this->enterDirect($identity,$initialPayload,$initialSummary);}
+            if((int)$row['edumeg_course_id']!==$course||mb_strtolower((string)$row['email'],'UTF-8')!==$email)throw new DomainException('Tu docente debe actualizar la importación del curso de EduMeg antes de que puedas ingresar.');
             $studentId=$row['student_id']===null?null:(int)$row['student_id'];
             if($studentId===null){
                 $name='~edumeg:'.$id;$randomPassword=bin2hex(random_bytes(32));
@@ -73,9 +75,24 @@ final class EdumegStore
             $this->db->commit();return ['id'=>$studentId,'classroom_id'=>(int)$row['classroom_id'],'name'=>$row['full_name']];
         }catch(\Throwable $e){if($this->db->inTransaction())$this->db->rollBack();if($e instanceof DomainException)throw $e;throw new DomainException('No se pudo abrir la partida de EduMeg.');}
     }
+    /** Altas individuales verificadas; no incorpora de forma masiva otros cursos. */
+    private function enterDirect(array $identity,array $payload,array $summary):array
+    {
+        $id=(int)$identity['id'];$email=mb_strtolower(trim((string)$identity['email']),'UTF-8');$name=trim((string)($identity['name']??''));$course=trim((string)($identity['courseName']??''));
+        if($name===''||!preg_match('/^(?:(9[ABC]|1[AB]|2[AB]|3[ABC])(?:\s+BATAN)?|(DOCENTE))$/iu',$course,$m))throw new DomainException('Tu curso todavía no está habilitado para registrarse en el juego.');
+        $this->db->beginTransaction();
+        try{
+            $q=$this->db->prepare("SELECT * FROM {$this->direct} WHERE edumeg_student_id=?".($this->driver==='mysql'?' FOR UPDATE':''));$q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);
+            if($row){if(mb_strtolower((string)$row['email'],'UTF-8')!==$email)throw new DomainException('Pedí a tu docente actualizar tu correo.');$this->db->prepare("UPDATE {$this->direct} SET full_name=? WHERE edumeg_student_id=?")->execute([$name,$id]);$this->db->commit();return ['id'=>(int)$row['student_id'],'classroom_id'=>(int)$row['classroom_id'],'name'=>$name];}
+            $q=$this->db->prepare("SELECT id FROM {$this->classes} WHERE UPPER(name)=?");$q->execute([strtoupper(($m[1]??'')!==''?$m[1]:$m[2])]);$class=(int)$q->fetchColumn();if(!$class)throw new DomainException('Tu curso todavía no está disponible en el juego.');
+            $account=($this->driver==='mysql'?'bt_':'').'school_accounts';$q=$this->db->prepare("SELECT 1 FROM {$account} WHERE email=?");$q->execute([$email]);if($q->fetchColumn())throw new DomainException('Ya existe una partida con ese correo. Pedile a tu docente que vincule las cuentas.');
+            $q=$this->db->prepare("INSERT INTO {$this->students}(classroom_id,name,password_hash,game,summary) VALUES(?,?,?,?,?)");$q->execute([$class,'~edumeg:'.$id,password_hash(bin2hex(random_bytes(32)),PASSWORD_DEFAULT),serialize($payload),json_encode($summary,JSON_THROW_ON_ERROR)]);$student=(int)$this->db->lastInsertId();
+            $q=$this->db->prepare("INSERT INTO {$this->direct}(edumeg_student_id,classroom_id,email,full_name,student_id) VALUES(?,?,?,?,?)");$q->execute([$id,$class,$email,$name,$student]);$this->db->commit();return ['id'=>$student,'classroom_id'=>$class,'name'=>$name];
+        }catch(\Throwable $e){if($this->db->inTransaction())$this->db->rollBack();if($e instanceof DomainException)throw $e;throw new DomainException('No se pudo vincular tu cuenta. Pedile ayuda a tu docente.');}
+    }
     public function rosterFor(int $classId):array
     {
-        $q=$this->db->prepare("SELECT edumeg_student_id,full_name,email,student_id FROM {$this->roster} WHERE classroom_id=? ORDER BY full_name");$q->execute([$classId]);return $q->fetchAll(PDO::FETCH_ASSOC);
+        $q=$this->db->prepare("SELECT edumeg_student_id,full_name,email,student_id FROM {$this->roster} WHERE classroom_id=? UNION ALL SELECT edumeg_student_id,full_name,email,student_id FROM {$this->direct} WHERE classroom_id=? ORDER BY full_name");$q->execute([$classId,$classId]);return $q->fetchAll(PDO::FETCH_ASSOC);
     }
     public function coursesFor(int $classId):array
     {
