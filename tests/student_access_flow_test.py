@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as folder:
         _,page=post(teacher,'group.php',csrf=token(teacher),action='teacher_login',code=code,password='docente123')
         assert 'VISTA DOCENTE' in page
         entry=get(teacher,'group.php?entry=1')[1];assert 'VISTA DOCENTE' not in entry and 'GRUPO ACTUAL' not in entry and 'identify_login' in entry
-        page=get(student,'group.php')[1]; course=re.search(r'<option value="(\d+)">2A</option>',page).group(1)
+        page=get(student,'group.php')[1]; course=re.search(r'<option value="(\d+)">2A BATAN</option>',page).group(1)
         form=dict(first_name='Ana María',last_name='Pérez',email='ana@alumnos.sil.edu.py',course_id=course,password='alumno123',password2='alumno123')
         _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'email':'ana@example.com'}));assert 'correo del colegio' in bad
         _,bad=post(student,'group.php',csrf=token(student),action='school_register',**(form|{'password2':'incorrecto'}));assert 'no coinciden' in bad

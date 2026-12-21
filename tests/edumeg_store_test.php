@@ -27,5 +27,6 @@ try{
  $bad=$source;$bad['students'][1]['email']='ana@example.test';try{$link->import($class['id'],$bad);throw new RuntimeException('permitió correos duplicados');}catch(DomainException $e){}
  checkLink($game->load($a['id'])['cash']===456&&count($link->rosterFor($class['id']))===2,'errores no alteran partidas ni roster');
  $third=$link->enter(['id'=>13,'courseId'=>10,'courseName'=>'2A BATAN','name'=>'Otra, Alumna','email'=>'otra@example.test']);checkLink($third['classroom_id']===$class['id']&&count($link->rosterFor($class['id']))===3&&$game->load($a['id'])['cash']===456,'cuenta compartida individual sin reimportar');
+ $teachers=$game->createClass('Docente','docente123');$teacher=$link->enter(['id'=>14,'courseId'=>11,'courseName'=>'Docente','name'=>'Prueba, Docente','email'=>'docente@example.test']);checkLink($teacher['classroom_id']===$teachers['id'],'permite la cuenta escolar del curso Docente');
  echo "Importación EduMeg y vínculo estable de partidas: correctos\n";
 }finally{foreach([$file,$file.'-wal',$file.'-shm'] as $path)@unlink($path);}
