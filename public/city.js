@@ -2,8 +2,9 @@ import * as THREE from './vendor/three.module.js';
 import {parsePrintModel,fitPrintModel} from './model3d.mjs?v=20261217-dimensiones';
 import {projectPrintInventory} from './print_inventory.mjs?v=20261217-inventario';
 import {applyFoodInventory,projectFoodInventory} from './food_inventory.mjs?v=20261219-equipos-reloj2';
-import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs';
+import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs?v=locales-1';
 import {streetArchitecture,streetCar} from './street-art.mjs?v=calle-1';
+import {interiorFittings,kitchenDisplay} from './interior-art.mjs?v=locales-1';
 
 const canvas = document.querySelector('#world');
 const helpButton = document.querySelector('#help-toggle');
@@ -293,7 +294,7 @@ function shrub(x,z,variant){
   if(!vegetationClearOfBuildings(x,z,.7,buildingFootprints))return;
   for(const [dx,dz,s] of [[0,0,.44],[-.31,.08,.31],[.31,-.07,.34]]){
     const bush=new THREE.Mesh(foliageGeometry,mats.leaf[(Math.abs(variant)+Math.round(s*10))%mats.leaf.length]);
-    bush.position.set(x+dx,.16,z+dz);bush.scale.set(s,s*.75,s);scene.add(bush);
+    bush.position.set(x+dx,.16,z+dz);bush.scale.set(s,s*.75,s);bush.userData.exteriorFoliage=true;scene.add(bush);
   }
 }
 for(const side of [-1,1])for(let z=-132;z<=220;z+=16){
@@ -415,7 +416,7 @@ function prepareExterior(shop,interior){
     else bounds.setFromObject(child);
     // Los edificios de la bocacalle pueden invadir el interior tras la transformación.
     // Se ocultan solo en esta vista; la vereda y el suelo siguen viéndose por la puerta.
-    if(blocksInteriorView(bounds))child.visible=false;
+    if(blocksInteriorView(bounds,child.userData.exteriorFoliage))child.visible=false;
   }
 }
 const customers=[];const seenCustomers=new Set();let firstWorldState=true;
@@ -507,27 +508,9 @@ function shopPerson(target,shirtColor,skinColor='#c98e68',apron=false,pantsColor
 function makeInterior(shop){
   const kind=shop.kind||shop.place,isPrintShop=!!shop.kind;
   scene=new THREE.Scene();scene.background=streetScene.background.clone();
-  scene.add(new THREE.HemisphereLight(0xfff0d0,0x756d5a,2));
-  const light=new THREE.DirectionalLight(0xffdfaa,2);light.position.set(-3,8,-2);scene.add(light);
-  const wall=material('#f0e3cc',{map:texture('assets/tienda-revoque-v1.png',2,2)}),wood=material(({equipment:'#ddd6c9',market:'#e8ddc1',bakery:'#e5c7aa',shop:'#d9bba1'})[kind],{map:texture('assets/tienda-madera-v1.png',3,5)}),darkwood=material('#694f3a'),shelf=material('#c59b72');
-  const trim=material(({equipment:'#376c65',market:'#657c55',bakery:'#a87555',shop:'#587989'})[kind]);
-  function floorMaterial(){
-    if(kind==='shop')return wood;
-    const c=document.createElement('canvas');c.width=512;c.height=512;const g=c.getContext('2d');
-    const colors=({equipment:['#dadeda','#c9d0cb','#d2d8d3'],market:['#e5d9c3','#d9c9ad','#e9ddc8'],bakery:['#d2aa8b','#c49a7c','#dbb69a']})[kind];
-    g.fillStyle=kind==='equipment'?'#aebdb6':'#b7a18c';g.fillRect(0,0,512,512);
-    for(let y=0;y<4;y++)for(let x=0;x<4;x++){
-      g.fillStyle=colors[(x*3+y*5+(x*y)%2)%colors.length];g.fillRect(x*128+3,y*128+3,122,122);
-      g.fillStyle='rgba(255,255,255,.09)';g.fillRect(x*128+7,y*128+7,114,3);
-    }
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,4);t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);
-    return material('#ffffff',{map:t,roughness:.8});
-  }
-  box(0,-.1,1,10,.2,14,floorMaterial());
-  box(-5,2.5,1,.2,5,14,wall);box(5,2.5,1,.2,5,14,wall);box(0,2.5,8,10,5,.2,wall);box(0,5.1,1,10,.2,14,wall);
-  for(const sx of [-1,1]){box(sx*4.87,.16,1,.12,.3,14,darkwood);box(sx*4.87,4.85,1,.12,.18,14,darkwood);}
-  for(const z of [-4,0,4])box(0,4.9,z,10,.24,.22,darkwood);
-  for(const sx of [-1,1])box(sx*4.8,4.52,1,.22,.24,13.6,trim);
+  const fittings=interiorFittings({place:shop.place,scene,box,cylinder,wood:timberMap,plaster:plasterMap});
+  const {shelf,darkwood,paint:trim}=fittings;
+  fittings.room();
   const structureEnd=scene.children.length;
   // Fachada interior: abertura central, ventanas reales y marcos con volumen.
   const openingGlass=material('#c4e5dc',{transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,roughness:.15});
@@ -535,26 +518,20 @@ function makeInterior(shop){
     box(side*3,.31,-6,2.3,.62,.2,trim);box(side*3,4.23,-6,2.3,1.55,.2,trim);
     box(side*1.295,2.5,-6,1.11,5,.2,trim);box(side*4.575,2.5,-6,.85,5,.2,trim);
     for(const y of [.62,2.05,3.48])box(side*3,y,-5.91,2.5,.13,.18,darkwood);
+    for(const dx of [-.40,.40])box(side*3+dx,2.05,-5.90,.055,2.8,.1,trim);
     box(side*3,2.05,-5.96,2.3,2.8,.04,openingGlass);
   }
   box(0,4.04,-6,1.48,1.92,.2,trim);
   const doorway=new THREE.Group();doorway.position.set(0,0,-6);scene.add(doorway);shop.interiorDoor=createShopDoor(doorway);
   const contentsStart=scene.children.length;
-  box(0,.55,4.9,7.5,1.1,1.25,darkwood);box(0,1.13,4.9,7.8,.14,1.55,shelf);
-  for(let x=-3;x<=3;x+=1.5){box(x,.55,4.25,1.3,.78,.06,shelf);box(x,.55,4.21,1.12,.6,.025,darkwood);}
-  box(0,2.5,7.86,7.9,.12,.15,trim);
+  fittings.counter();
+  fittings.runner();
+  fittings.lights();
+  fittings.decoration();
   const packageMaterials={harina:material('#eee1c4'),azucar:material('#dce8d6'),manteca:material('#e6ba68'),cookie:material('#b87546'),metal:material('#a7b5b1',{metalness:.45,roughness:.35}),paper:material('#f3e6cd'),dark:material('#4e4031'),biscuit:material('#d5a05d')};
   const labels={};
   function labelTexture(text){if(labels[text])return labels[text];const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#fbf2d7';g.fillRect(0,0,256,128);g.strokeStyle='#bb9a66';g.lineWidth=5;g.strokeRect(5,5,246,118);g.fillStyle='#2d4c38';g.font='bold 27px system-ui';g.textAlign='center';const lines=text.split('|');g.fillText(lines[0],128,lines.length>1?53:78);if(lines[1]){g.font='20px system-ui';g.fillText(lines[1],128,91);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;labels[text]=t;return t;}
-  function wallSign(lines){
-    const c=document.createElement('canvas');c.width=1024;c.height=384;const g=c.getContext('2d');
-    g.fillStyle='#354b3b';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#dfc294';g.lineWidth=16;g.strokeRect(14,14,c.width-28,c.height-28);
-    g.fillStyle='#fff3d6';g.textAlign='center';g.font='bold 78px system-ui';g.fillText(lines[0],512,135);g.font='44px system-ui';g.fillText(lines[1],512,218);g.font='34px system-ui';g.fillText(lines[2],512,290);
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.35),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}));sign.position.set(0,4.04,7.73);sign.rotation.y=Math.PI;scene.add(sign);
-  }
-  wallSign(isPrintShop?({printers:['IMPRESORAS 3D','A1 mini · A1 · A2L','Compará el volumen'],filaments:['FILAMENTOS','PLA · PETG · colores','Elegí tu material'],workshop:['MI TALLER 3D','Diseñá · imprimí · aprendé','Costos y mantenimiento'],accessories:['ACCESORIOS 3D','Argollas · imanes · AMS','Prepará tu producto']})[shop.place]:({equipment:['EQUIPOS','Hornos · batidoras','Todo para tu cocina'],market:['ALMACÉN','Harina · azúcar · manteca','Ingredientes para elegir'],bakery:['RECETA DEL DÍA','Mezclar · hornear','Prepará 10 paquetes'],shop:['GALLETITAS','Hechas en casa','Elegí tu precio']})[kind]);
-  box(0,.014,-.4,2.2,.022,7.4,material(({equipment:'#7c998e',market:'#a6ac7a',bakery:'#b77a5c',shop:'#6e95a0'})[kind]));
+  fittings.plaque(isPrintShop?({printers:['IMPRESORAS 3D','A1 mini · A1 · A2L','Compará el volumen'],filaments:['FILAMENTOS','PLA · PETG · colores','Elegí tu material'],workshop:['MI TALLER 3D','Diseñá · imprimí · aprendé','Costos y mantenimiento'],accessories:['ACCESORIOS 3D','Argollas · imanes · AMS','Prepará tu producto']})[shop.place]:({equipment:['EQUIPOS','Hornos · batidoras','Todo para tu cocina'],market:['ALMACÉN','Harina · azúcar · manteca','Ingredientes para elegir'],bakery:['RECETA DEL DÍA','Mezclar · hornear','Prepará 10 paquetes'],shop:['GALLETITAS','Hechas en casa','Elegí tu precio']})[kind]);
   function packageOnShelf(sx,y,z,text,mat){
     const isButter=text.startsWith('MANTECA'),isCookie=text.startsWith('GALLETITAS');
     if(isButter){
@@ -564,8 +541,8 @@ function makeInterior(shop){
       for(let k=-1;k<=1;k++){const cookie=cylinder(sx*3.69,y+.19,z+k*.11,.052,.052,.018,packageMaterials.biscuit);cookie.rotation.z=Math.PI/2;}
     }else{
       const profile=[[.12,0],[.19,.045],[.185,.32],[.15,.39],[.16,.44],[.09,.46]].map(([radius,height])=>new THREE.Vector2(radius,height));
-      const bag=new THREE.Mesh(new THREE.LatheGeometry(profile,14),mat);bag.position.set(sx*3.88,y+.055,z);bag.scale.z=1.22;scene.add(bag);
-      const seam=box(sx*3.88,y+.5,z,.22,.025,.31,packageMaterials.paper);seam.rotation.z=.03;
+      const bag=new THREE.Mesh(new THREE.LatheGeometry(profile,14),mat);bag.position.set(sx*3.88,y+.005,z);bag.scale.z=1.22;scene.add(bag);
+      const seam=box(sx*3.88,y+.465,z,.22,.025,.31,packageMaterials.paper);seam.rotation.z=.03;
     }
     const face=new THREE.Mesh(new THREE.PlaneGeometry(.30,.15),new THREE.MeshBasicMaterial({map:labelTexture(text)}));
     face.position.set(sx*3.68,y+(isButter?.15:.32),z);face.rotation.y=sx<0?Math.PI/2:-Math.PI/2;scene.add(face);
@@ -580,35 +557,15 @@ function makeInterior(shop){
     const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.13),new THREE.MeshBasicMaterial({map:labelTexture('GALLETITAS|CASERAS'),side:THREE.DoubleSide}));face.position.set(0,.24,-.171);group.add(face);foodStock.add(group);
   }
   function addIngredientPacket(sx,y,z,index,id,text,mat){
-    const start=scene.children.length;packageOnShelf(sx,y,z,text,mat);
+    const start=scene.children.length;packageOnShelf(sx,y+.055,z,text,mat);
     const group=new THREE.Group();group.userData.ingredient=id;group.userData.stockIndex=index;group.visible=false;
     for(const object of scene.children.slice(start))group.add(object);foodStock.add(group);
   }
-  function littleOven(x,y,z,angle=0){
-    const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=angle;scene.add(group);
-    const body=new THREE.Mesh(new THREE.BoxGeometry(.7,.52,.42),packageMaterials.metal);body.position.y=.26;group.add(body);
-    const window=new THREE.Mesh(new THREE.BoxGeometry(.49,.28,.025),mats.dark);window.position.set(0,.27,.225);group.add(window);
-    const handle=new THREE.Mesh(new THREE.BoxGeometry(.45,.025,.035),mats.curb);handle.position.set(0,.45,.25);group.add(handle);
-    for(const k of [-1,0,1]){const knob=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),mats.warm);knob.position.set(k*.18,.065,.235);group.add(knob);}
-  }
-  function mixer(x,y,z,angle=0){
-    const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=angle;scene.add(group);
-    function piece(geometry,mat,px,py,pz){const m=new THREE.Mesh(geometry,mat);m.position.set(px,py,pz);group.add(m);return m;}
-    const paint=material('#b8d0c6',{metalness:.12,roughness:.4});
-    piece(new THREE.BoxGeometry(.56,.07,.4),paint,0,.05,0);
-    piece(new THREE.BoxGeometry(.11,.46,.11),paint,-.2,.28,-.09);
-    piece(new THREE.BoxGeometry(.47,.12,.2),paint,0,.48,-.05);
-    const bowl=piece(new THREE.CylinderGeometry(.19,.10,.21,18,1,true),packageMaterials.metal,.07,.2,.06);bowl.material.side=THREE.DoubleSide;
-    piece(new THREE.CylinderGeometry(.025,.025,.15,10),packageMaterials.metal,.09,.35,.03);
-  }
-  function bowlOnShelf(x,y,z){
-    const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.25,.12,.22,20,1,true),packageMaterials.metal);bowl.material.side=THREE.DoubleSide;bowl.position.set(x,y+.18,z);scene.add(bowl);
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.25,.015,6,20),mats.curb);rim.rotation.x=Math.PI/2;rim.position.set(x,y+.29,z);scene.add(rim);
-  }
+  const {oven:littleOven,mixer,bowl:bowlOnShelf,trays}=isPrintShop?{}:kitchenDisplay(scene);
   if(!isPrintShop){
   // Expositores propios de cada local, junto a las vidrieras y fuera del paso.
   for(const sx of [-1,1]){
-    const x=sx*3,z=-4.75;box(x,.48,z,1.65,.95,.7,darkwood);box(x,1,z,1.8,.1,.82,shelf);
+    const x=sx*3,z=-4.75;fittings.displayPedestal(x);
     if(kind==='equipment'){
       if(sx<0)littleOven(x,1.06,z,Math.PI);else mixer(x,1.06,z,Math.PI);
     }else if(kind==='market'){
@@ -620,9 +577,9 @@ function makeInterior(shop){
     }
   }
   for(const sx of [-1,1]){
-    box(sx*4.45,2.1,1.4,.85,4.2,9.3,trim);
-    for(let y=.65;y<3.6;y+=.85){
-      box(sx*4.0,y,1.4,1.1,.1,9,shelf);
+    fittings.sideShelves(sx);
+    for(let row=0;row<4;row++){
+      const y=.65+row*.85;
       for(let z=-2.6;z<5.6;z+=.9){
         const item=Math.abs(Math.round((z+2.6)/.9))%3, selected=Math.round((z+2.6)/.9)%2===1;
         if(kind==='equipment'){
@@ -631,18 +588,32 @@ function makeInterior(shop){
           else bowlOnShelf(sx*3.9,y+.08,z);
         }
         else if(kind==='shop'||kind==='bakery'){}
-        else {const types=[['HARINA','harina'],['AZÚCAR','azucar'],['MANTECA','manteca']];packageOnShelf(sx,y,z,types[item][0]+'|'+(selected?'SELECCIONADA':'BÁSICA'),packageMaterials[types[item][1]]);}
+        else {const types=[['HARINA','harina'],['AZÚCAR','azucar'],['MANTECA','manteca']];packageOnShelf(sx,y+.055,z,types[item][0]+'|'+(selected?'SELECCIONADA':'BÁSICA'),packageMaterials[types[item][1]]);}
       }
     }
   }
-  for(const x of [-3,0,3]){cylinder(x,4.45,1,.035,.035,1,mats.dark);cylinder(x,3.95,1,.12,.32,.25,mats.warm);const bulb=new THREE.PointLight(0xffdfa6,10,7,2);bulb.position.set(x,3.75,1);scene.add(bulb);}
-  if(kind==='equipment'||kind==='bakery'){
-    for(const ovenType of (kind==='bakery'?['basic','efficient']:[null]))for(const x of (kind==='bakery'?[-2]:[-2,2])){
-      const start=scene.children.length;box(x,1.3,7.05,2,2.4,1.15,packageMaterials.metal);box(x,1.36,6.45,1.45,1.25,.1,mats.dark);box(x,2.05,6.37,1.3,.08,.12,mats.curb);for(let k=-1;k<=1;k++)box(x+k*.45,2.36,6.42,.17,.17,.1,mats.warm);
-      if(ovenType){const label=new THREE.Mesh(new THREE.PlaneGeometry(.7,.27),new THREE.MeshBasicMaterial({map:labelTexture('HORNO|'+(ovenType==='basic'?'SENCILLO':'EFICIENTE')),side:THREE.DoubleSide}));label.position.set(x,2.7,6.43);scene.add(label);const group=new THREE.Group();group.name='kitchen-oven-'+ovenType;group.visible=false;for(const object of scene.children.slice(start))group.add(object);scene.add(group);}
+  if(kind==='equipment'){
+    for(const x of [-2.29,2.29])littleOven(x,.28,7.16,Math.PI,true);
+    trays(1.07,.42,7.12);
+  }else if(kind==='bakery'){
+    for(const ovenType of ['basic','efficient']){
+      const start=scene.children.length;
+      littleOven(-2,.28,7.16,Math.PI,true);
+      const label=new THREE.Mesh(new THREE.PlaneGeometry(.7,.27),new THREE.MeshBasicMaterial({map:labelTexture('HORNO|'+(ovenType==='basic'?'SENCILLO':'EFICIENTE')),side:THREE.DoubleSide}));
+      label.position.set(-2,2.75,6.43);scene.add(label);
+      const group=new THREE.Group();group.name='kitchen-oven-'+ovenType;group.visible=false;
+      for(const object of scene.children.slice(start))group.add(object);scene.add(group);
     }
   }else{
-    for(const x of [-2,2]){box(x,2.65,7.72,2.8,1.8,.1,trim);if(kind!=='shop')for(let row=0;row<2;row++)for(let k=-2;k<=2;k++)box(x+k*.38,2.12+row*.7,7.62,.28,.4,.28,packageMaterials.harina);}
+    for(const x of [-2,2]){
+      box(x,2.55,7.73,2.60,1.62,.15,trim);
+      for(const y of [1.88,2.6,3.28])box(x,y,7.47,2.72,.095,.55,shelf);
+      if(kind==='market')for(let row=0;row<2;row++)for(let k=-2;k<=2;k++){
+        const xPack=x+k*.43,y=2.15+row*.72;
+        box(xPack,y,7.53,.31,.43,.31,[packageMaterials.harina,packageMaterials.azucar,packageMaterials.manteca][(k+2+row)%3]);
+        box(xPack,y+.218,7.53,.34,.04,.34,packageMaterials.paper);
+      }
+    }
   }
   if(kind==='shop'){
     let index=0;
@@ -655,8 +626,7 @@ function makeInterior(shop){
   }
   // Cada mostrador exhibe herramientas o productos de su propia actividad.
   if(kind==='equipment'){
-    littleOven(-1.9,1.2,4.8,Math.PI);mixer(1.95,1.2,4.8,Math.PI);
-    for(const x of [-3.2,3.2]){box(x,2.85,7.54,.85,.65,.05,darkwood);box(x,2.85,7.49,.72,.53,.03,packageMaterials.metal);}
+    mixer(-1.85,1.23,4.72,Math.PI);littleOven(1.94,1.23,4.74,Math.PI);
   }else if(kind==='market'){
     for(let i=0;i<5;i++){
       const x=-2.15+i*.38,mat=[packageMaterials.harina,packageMaterials.azucar,packageMaterials.manteca][i%3];
@@ -680,13 +650,19 @@ function makeInterior(shop){
   }
   }else{
     // Bobinas y máquinas con volumen real para los nuevos locales del barrio.
-    const ink=['#e26960','#e9dcbe','#568bb4','#4eaa89','#ecc55e','#303a3d'].map(c=>material(c));
+    const ink=['#bd5955','#e9dcbe','#568bb4','#4eaa89','#dcb657','#536773'].map(c=>material(c,{roughness:.64}));
     const frameMat=material('#343f40',{metalness:.35,roughness:.45}),rail=material('#b5c3bd',{metalness:.5,roughness:.3});
-    function spool(x,y,z,color){
-      const g=new THREE.Group();g.position.set(x,y,z);scene.add(g);
-      const body=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.21,24),color);body.rotation.x=Math.PI/2;g.add(body);
-      for(const dz of [-.13,.13]){const rim=new THREE.Mesh(new THREE.RingGeometry(.22,.30,32),frameMat);rim.material=frameMat.clone();rim.material.side=THREE.DoubleSide;rim.position.z=dz;g.add(rim);const hub=new THREE.Mesh(new THREE.RingGeometry(.045,.075,24),frameMat);hub.material=frameMat;hub.position.z=dz*1.01;hub.material.side=THREE.DoubleSide;g.add(hub);}
-      return g;
+    const filamentBody=new THREE.CylinderGeometry(.235,.235,.26,24).rotateX(Math.PI/2);
+    const spoolRim=new THREE.TorusGeometry(.257,.025,8,24);
+    const spoolCore=new THREE.MeshStandardMaterial({color:'#af8c61',side:THREE.DoubleSide,roughness:.82});
+    const spoolFace=new THREE.RingGeometry(.078,.165,24);
+    function spool(x,y,z,color,angle=0){
+      const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=angle;scene.add(g);
+      g.add(new THREE.Mesh(filamentBody,color));
+      for(const dz of [-.13,.13]){
+        const rim=new THREE.Mesh(spoolRim,frameMat);rim.position.z=dz;g.add(rim);
+        const hub=new THREE.Mesh(spoolFace,spoolCore);hub.position.z=dz*1.01;g.add(hub);
+      }
     }
     function accessoryDisplay(x,y,z,variant=0,scale=1){
       const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);
@@ -708,34 +684,35 @@ function makeInterior(shop){
       const piece=new THREE.Mesh(new THREE.CylinderGeometry(.13,.19,.25,20),ink[2]);piece.position.set(0,.35,0);piece.name='printed-piece';g.add(piece);g.name='demo-3d-printer';
     }
     for(const side of [-1,1]){
-      box(side*4.45,2.1,1.4,.85,4.2,9.3,trim);
-      for(let y=.65;y<3.5;y+=.85){box(side*4,y,1.4,1.1,.1,9,shelf);
+      fittings.sideShelves(side);
+      for(let row=0;row<4;row++){const y=.65+row*.85;
         for(let z=-2.6;z<5.6;z+=(shop.place==='printers'?2.1:1.05)){
-          if(shop.place==='filaments')spool(side*3.85,y+.38,z,ink[Math.abs(Math.round(z*2+y))%ink.length]);
+          if(shop.place==='filaments')spool(side*3.9,y+.35,z,ink[Math.abs(Math.round(z*2+y))%ink.length],-side*Math.PI*.41);
           else if(shop.place==='printers')printer3d(side*3.85,y+.08,z,[.34,.41,.48][Math.abs(Math.round((z+2.6)/2.1))%3]);
           else if(shop.place==='accessories')accessoryDisplay(side*3.8,y+.34,z,Math.abs(Math.round(z+y))%4);
           else if(shop.place!=='workshop')spool(side*3.85,y+.38,z,ink[Math.abs(Math.round(z))%ink.length]);
         }
       }
     }
-    for(const sx of [-1,1]){box(sx*3,.48,-4.75,1.65,.95,.7,darkwood);box(sx*3,1,-4.75,1.8,.1,.82,shelf);
+    for(const sx of [-1,1]){fittings.displayPedestal(sx*3);
       if(shop.place==='printers')printer3d(sx*3,1.06,-4.75,.65);else if(shop.place==='accessories')for(let k=-1;k<=1;k++)accessoryDisplay(sx*3+k*.38,1.36,-4.75,k+2,.8);else if(shop.place!=='workshop')for(let k=-1;k<=1;k++)spool(sx*3+k*.38,1.36,-4.75,ink[(k+2)%ink.length]);}
     if(shop.place==='workshop'){
       printer3d(-1.8,1.2,4.75,1);scene.children[scene.children.length-1].name='active-3d-printer';scene.children[scene.children.length-1].visible=false;
       const inventory=new THREE.Group();inventory.name='workshop-inventory';scene.add(inventory);
-      const display=new THREE.Group();display.position.set(2.35,2.4,4.55);scene.add(display);
-      const frame=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,.12),frameMat);display.add(frame);
-      const preview=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ffffff'}));preview.name='maker-product-preview';preview.position.set(0,0,-.08);preview.scale.set(1.45,1.45,1);preview.visible=false;display.add(preview);
+      const display=new THREE.Group();display.position.set(1.97,2.26,7.74);scene.add(display);
+      const frame=new THREE.Mesh(new THREE.BoxGeometry(1.44,1.18,.09),darkwood);display.add(frame);
+      const inset=new THREE.Mesh(new THREE.BoxGeometry(1.32,1.06,.02),frameMat);inset.position.z=-.05;display.add(inset);
+      const preview=new THREE.Sprite(new THREE.SpriteMaterial({color:'#ffffff'}));preview.name='maker-product-preview';preview.position.set(0,0,-.075);preview.scale.set(1.01,1.01,1);preview.visible=false;display.add(preview);
     }
     else if(shop.place==='printers'){printer3d(-1.6,1.2,4.75,.8);printer3d(1.6,1.2,4.75,.8);}
     else if(shop.place==='accessories')for(const [i,x] of [-2.3,-1.7,1.7,2.3].entries())accessoryDisplay(x,1.49,4.8,i,1.05);
     else for(const [i,x] of [-2.3,-1.7,1.7,2.3].entries())spool(x,1.52,4.8,ink[i]);
-    for(const x of [-3,0,3]){cylinder(x,4.45,1,.035,.035,1,mats.dark);cylinder(x,3.95,1,.12,.32,.25,mats.warm);}
   }
   // Cada comercio tiene quien atiende detrás del mostrador.
   const clerk=shopPerson(scene,({equipment:'#42736e',market:'#78965f',bakery:'#b96f50',shop:'#b96f50'})[kind],'#c98e68',true);shop.clerk=clerk;
   clerk.group.name='staff-clerk:'+shop.place;
   clerk.group.position.set(0,0,6);clerk.group.rotation.y=Math.PI;
+  if(shop.place==='equipment')clerk.group.scale.setScalar(1.07);
   box(-2.7,1.22,4.8,.55,.08,.36,material('#ded6c5'));
   box(-2.7,1.48,4.95,.5,.42,.08,mats.dark);
   const screen=box(-2.7,1.48,4.89,.41,.3,.015,mats.glass);screen.rotation.y=.06;
@@ -748,7 +725,9 @@ for(const shop of shops){
   const view=new THREE.Group();view.position.set(shop.side*(7.52+6*.43),0,shop.z);view.rotation.y=shop.side*Math.PI/2;view.scale.set(.94,1,.43);
   for(let i=0;i<interior.children.length;i++){
     const object=interior.children[i];
-    if((i<interior.userData.structureEnd||i>=interior.userData.contentsStart)&&(object.isMesh||object.isGroup))view.add(object.clone(true));
+    if((i<interior.userData.structureEnd||i>=interior.userData.contentsStart)&&(object.isMesh||object.isGroup)){
+      const copy=object.clone(true);copy.traverse(part=>{part.castShadow=false;});view.add(copy);
+    }
   }
   view.userData.shopPlace=shop.place;shop.view=view;streetScene.add(view);
 }
@@ -788,14 +767,14 @@ skyTexture.colorSpace=THREE.SRGBColorSpace;skyTexture.mapping=THREE.Equirectangu
 function enterLocal(shop){
   keys.clear();streetPosition={...position,x:shop.side*4.5};currentShop=shop;
   if(!interiorScenes[shop.place])interiorScenes[shop.place]=makeInterior(shop);
-  scene=interiorScenes[shop.place];prepareExterior(shop,scene);updateStaff();Object.assign(position,{x:0,z:-3.8,yaw:0,pitch:0});
+  scene=interiorScenes[shop.place];renderer.shadowMap.needsUpdate=true;prepareExterior(shop,scene);updateStaff();Object.assign(position,{x:0,z:-3.8,yaw:0,pitch:0});
   shop.interiorDoor.rotation.y=DOOR_ANGLE;shop.door.rotation.y=0;
   document.body.classList.add('in-local');document.querySelector('#exit-interior').hidden=false;
   document.querySelector('.mission h1').textContent=shop.name;
   document.querySelector('.mission p').textContent='Caminá hasta el mostrador para elegir. Para salir, volvé por la puerta o usá el botón «Salir a la calle».';
 }
 function exitLocal(){
-  const shop=currentShop;keys.clear();if(exteriorView)exteriorView.removeFromParent();scene=streetScene;Object.assign(position,streetPosition,{yaw:-shop.side*Math.PI/2});
+  const shop=currentShop;keys.clear();if(exteriorView)exteriorView.removeFromParent();scene=streetScene;renderer.shadowMap.needsUpdate=true;Object.assign(position,streetPosition,{yaw:-shop.side*Math.PI/2});
   shop.door.rotation.y=DOOR_ANGLE;streetDoorClosing={shop,elapsed:0};currentShop=null;
   customerFeed.hidden=true;
   document.body.classList.remove('in-local');document.querySelector('#exit-interior').hidden=true;

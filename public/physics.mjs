@@ -10,8 +10,9 @@ export function shouldAutoEnter(shop,x,z,dx,dz){
   return Math.hypot(dx,dz)>0.00001 && shop.side*x>=5.05 && Math.abs(z-shop.z)<1.5;
 }
 // Objetos del exterior que invadirían el volumen del local en la vista transformada.
-export function blocksInteriorView(bounds){
-  return bounds.max.y>.35&&bounds.min.y<5&&bounds.max.x> -5&&bounds.min.x<5&&bounds.max.z> -6&&bounds.min.z<8;
+export function blocksInteriorView(bounds, foliage=false){
+  const floor=foliage?0:.35;
+  return bounds.max.y>floor&&bounds.min.y<5&&bounds.max.x> -5&&bounds.min.x<5&&bounds.max.z> -6&&bounds.min.z<8;
 }
 // Se deja una separación para que las copas no atraviesen las fachadas.
 export function vegetationClearOfBuildings(x,z,radius,buildings){

@@ -13,6 +13,8 @@ assert.equal(shouldAutoEnter(shop,-4.5,0,.1,0),false,'al salir queda fuera de la
 assert.equal(shouldAutoEnter(shop,-6,0,0,0),false,'no entra si está quieto');
 assert.equal(blocksInteriorView({min:{x:-6.4,y:0,z:-8.2},max:{x:-.4,y:7.4,z:1.2}}),true,'oculta un edificio de la bocacalle que invade el interior');
 assert.equal(blocksInteriorView({min:{x:-100,y:-.1,z:-100},max:{x:100,y:.3,z:100}}),false,'conserva la vereda y la calle');
+assert.equal(blocksInteriorView({min:{x:1,y:-.05,z:4},max:{x:1.8,y:.32,z:4.7}},true),true,'oculta arbustos bajos que invaden el piso del local');
+assert.equal(blocksInteriorView({min:{x:1,y:-.05,z:-7},max:{x:1.8,y:.32,z:-6.3}},true),false,'conserva arbustos bajos fuera del local');
 assert.equal(blocksInteriorView({min:{x:-4,y:0,z:-12},max:{x:4,y:8,z:-7}}),false,'conserva edificios que están fuera del local');
 const cornerBuildings=[{x:10,z:60.6,halfX:4.7,halfZ:3.05}];
 assert.equal(vegetationClearOfBuildings(6.25,62,1.2,cornerBuildings),false,'evita una copa atravesando el edificio de la esquina');
