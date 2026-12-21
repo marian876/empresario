@@ -5,6 +5,7 @@ import {applyFoodInventory,projectFoodInventory} from './food_inventory.mjs?v=20
 import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs?v=locales-1';
 import {streetArchitecture,streetCar} from './street-art.mjs?v=calle-1';
 import {interiorFittings,kitchenDisplay} from './interior-art.mjs?v=locales-1';
+import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=personajes-1';
 
 const canvas = document.querySelector('#world');
 const helpButton = document.querySelector('#help-toggle');
@@ -365,8 +366,18 @@ car(-2.23,16,'#a34f3b',1,1);
 car(2.23,74,'#ba9451',-1,2);
 car(-2.23,79,'#54728a',1,3);
 const pedestrians=[];
+const pedestrianLooks=[
+  {skin:'#b57752',hair:'#422a20',style:'sidePart',outerwear:'jacket',headWidth:1.03},
+  {skin:'#d59e7b',hair:'#754631',eyes:'#45604e',style:'bob',outerwear:'satchel'},
+  {skin:'#d2a177',hair:'#56392b',style:'waves',outerwear:'shirt',reverse:-1},
+  {skin:'#976147',hair:'#342a23',style:'bun',outerwear:'jacket',reverse:-1},
+  {skin:'#c08c6b',hair:'#61402f',style:'sidePart',outerwear:'satchel'},
+  {skin:'#bb8569',hair:'#7c4e33',eyes:'#5f6741',style:'bob',outerwear:'shirt'},
+  {skin:'#d7a17c',hair:'#3d302e',style:'waves',outerwear:'jacket'}
+];
 function pedestrian(x,z,shirt,pants,direction){
-  const person=shopPerson(scene,shirt,direction>0?'#b98261':'#d4a17d',false,pants);
+  const index=pedestrians.length;
+  const person=createPerson(scene,{shirt,pants,phase:index*1.08,...pedestrianLooks[index]});
   person.group.position.set(x,.26,z);person.group.rotation.y=direction>0?0:Math.PI;
   contactShadow(person.group,.9,.78);
   pedestrians.push({...person,direction,phase:z});
@@ -399,8 +410,7 @@ function prepareExterior(shop,interior){
       const pedestrian=pedestrians.find(p=>p.group===original)||((movingStaff?.group===original)?movingStaff:null);
       const visitor=customers.find(c=>c.outside.group===original);if(visitor)visitor.exterior=copy;
       if(traffic.some(c=>c.group===original)||pedestrian){
-        const limbs=pedestrian?['left','right','armL','armR'].map(key=>({original:pedestrian[key],copy:copy.children[original.children.indexOf(pedestrian[key])]})):[];
-        exteriorMoving.push({original,copy,limbs});
+        exteriorMoving.push({original,copy,person:pedestrian});
       }
     }
   }
@@ -429,82 +439,17 @@ function foodSign(place){
   sprite.position.set(place==='bakery'?2.35:2.5,place==='bakery'?2.8:1.95,place==='bakery'?7.45:4.55);
   sprite.scale.set(place==='bakery'?2:1.5,place==='bakery'?1.25:.47,1);foodSigns[place]={canvas,texture};return sprite;
 }
-function shopPerson(target,shirtColor,skinColor='#c98e68',apron=false,pantsColor='#455463'){
-  const paletteIndex=[...shirtColor].reduce((sum,c)=>sum+c.charCodeAt(0),0)%4;
-  const group=new THREE.Group(),shirt=material(shirtColor,{roughness:.95}),skin=material(skinColor),pants=material(pantsColor),hair=material(['#594031','#302a22','#8c5b3d','#3e2b21'][paletteIndex]),shoe=material('#4a3731'),cream=material('#f2e6d1');
-  function part(parent,geo,mat,x,y,z){const item=new THREE.Mesh(geo,mat);item.position.set(x,y,z);parent.add(item);return item;}
-  const torso=part(group,new THREE.CapsuleGeometry(.225,.34,8,16),shirt,0,1.24,0);torso.scale.set(1,.99,.66);
-  // La cadera conecta torso y muslos también durante el balanceo al caminar.
-  const hips=part(group,new THREE.SphereGeometry(.23,24,16),pants,0,.91,0);hips.scale.set(1.05,.65,.72);
-  torso.name='torso';hips.name='hips';
-  const waistband=part(group,new THREE.CylinderGeometry(.195,.205,.07,20),pants,0,1.01,0);waistband.scale.z=.72;
-  part(group,new THREE.BoxGeometry(.07,.045,.025),mats.warm,0,1.015,.151);
-  const collar=part(group,new THREE.CylinderGeometry(.115,.16,.045,18),cream,0,1.55,0);collar.scale.z=.72;
-  part(group,new THREE.CylinderGeometry(.085,.11,.14,12),skin,0,1.57,0);
-  const head=part(group,new THREE.SphereGeometry(.19,24,18),skin,0,1.78,0);head.scale.set(.88,1.11,.88);
-  const eyeWhite=material('#f5eee5'),iris=material('#453b30'),lip=material('#9e6558');
-  const clothEdge=shirt.clone();clothEdge.color.multiplyScalar(.69);
-  const highlightThread=shirt.clone();highlightThread.color.lerp(cream.color,.30);
-  for(const sx of [-1,1]){
-    part(group,new THREE.SphereGeometry(.033,10,8),skin,sx*.17,1.79,0);
-    const white=part(group,new THREE.SphereGeometry(.033,12,8),eyeWhite,sx*.067,1.80,.146);white.scale.set(1,.75,.4);
-    part(group,new THREE.SphereGeometry(.015,10,8),iris,sx*.067,1.8,.16);
-    part(group,new THREE.SphereGeometry(.005,8,6),eyeWhite,sx*.067+.004,1.807,.174);
-    const brow=part(group,new THREE.CapsuleGeometry(.008,.05,4,8),hair,sx*.067,1.851,.149);brow.rotation.z=Math.PI/2+sx*.11;
-    const cheek=part(group,new THREE.SphereGeometry(.041,12,9),skin,sx*.092,1.748,.12);cheek.scale.set(.86,.54,.76);
-  }
-  const nose=part(group,new THREE.SphereGeometry(.035,10,8),skin,0,1.75,.17);nose.scale.set(.8,1,.8);
-  const smile=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.036,1.698,.149),new THREE.Vector3(0,1.684,.170),new THREE.Vector3(.036,1.702,.149));
-  part(group,new THREE.TubeGeometry(smile,10,.006,7,false),lip,0,0,0);
-  const cap=part(group,new THREE.SphereGeometry(.19,20,14,0,Math.PI*2,0,Math.PI*.54),hair,0,1.81,0);cap.scale.set(.91,.9,.93);
-  for(const sx of [-1,1]){
-    const lock=part(group,new THREE.SphereGeometry(.08,12,8),hair,sx*.115,1.855,.04);lock.scale.set(.8,.55,1);
-  }
-  for(const dx of [-.09,0,.09]){const fringe=part(group,new THREE.SphereGeometry(.065,12,8),hair,dx,1.91,.095);fringe.scale.set(1,.55,.8);}
-  if(paletteIndex===1||paletteIndex===3){
-    const back=part(group,new THREE.SphereGeometry(.153,18,12),hair,0,1.78,-.074);back.scale.set(1,1.20,.73);
-    const bun=part(group,new THREE.SphereGeometry(.084,14,10),hair,.02,1.86,-.194);bun.scale.set(1,.94,.83);
-  }
-  if(!apron){
-    const placket=part(group,new THREE.BoxGeometry(.027,.29,.021),clothEdge,0,1.323,.151);
-    placket.rotation.x=-.05;
-    for(const y of [1.24,1.33,1.42])part(group,new THREE.SphereGeometry(.011,6,6),highlightThread,0,y,.166);
-    for(const sx of [-1,1]){
-      const lapel=part(group,new THREE.BoxGeometry(.060,.105,.025),highlightThread,sx*.050,1.493,.128);lapel.rotation.z=sx*.35;
-    }
-    const pocket=part(group,new THREE.BoxGeometry(.087,.078,.02),clothEdge,-.103,1.31,.132);pocket.rotation.y=-.34;
-    if(paletteIndex===0||paletteIndex===2){
-      const bag=part(group,new THREE.CapsuleGeometry(.105,.22,5,12),material(paletteIndex===0?'#795c42':'#4d5b5e'),0,1.24,-.139);
-      bag.scale.set(1.51,1,.60);
-      for(const sx of [-1,1])part(group,new THREE.BoxGeometry(.034,.26,.025),clothEdge,sx*.134,1.392,.121);
-    }
-  }
-  if(apron){
-    part(group,new THREE.BoxGeometry(.32,.44,.025),cream,0,1.18,.15);part(group,new THREE.BoxGeometry(.18,.1,.03),shirt,0,1.09,.17);
-    const strap=part(group,new THREE.TorusGeometry(.11,.015,8,16,Math.PI),cream,0,1.50,.13);strap.rotation.z=Math.PI;
-    part(group,new THREE.BoxGeometry(.11,.055,.012),mats.warm,.08,1.34,.17);
-  }
-  function limb(x,y,isArm){
-    const pivot=new THREE.Group();pivot.position.set(x,y,0);group.add(pivot);
-    if(isArm){
-      part(pivot,new THREE.CapsuleGeometry(.076,.29,8,16),shirt,0,-.23,0);
-      part(pivot,new THREE.CylinderGeometry(.073,.073,.035,12),cream,0,-.40,0);
-      part(pivot,new THREE.SphereGeometry(.075,16,12),skin,0,-.45,0);
-      const thumb=part(pivot,new THREE.SphereGeometry(.032,10,8),skin,x<0?.065:-.065,-.45,.02);thumb.scale.set(.8,1,.8);
-    }
-    else{
-      part(pivot,new THREE.SphereGeometry(.105,16,12),pants,0,0,0);
-      part(pivot,new THREE.CapsuleGeometry(.10,.62,8,16),pants,0,-.37,0);
-      const foot=part(pivot,new THREE.SphereGeometry(.105,16,12),shoe,0,-.81,.05);foot.scale.set(.9,.55,1.5);
-      const sole=part(pivot,new THREE.SphereGeometry(.105,16,10),mats.dark,0,-.855,.05);sole.scale.set(.88,.12,1.48);
-      sole.name='sole';
-      part(pivot,new THREE.BoxGeometry(.10,.012,.025),cream,0,-.79,.185);
-    }
-    return pivot;
-  }
-  const left=limb(-.115,.88,false),right=limb(.115,.88,false),armL=limb(-.285,1.43,true),armR=limb(.285,1.43,true);
-  target.add(group);return {group,left,right,armL,armR};
-}
+const bakeryWorker={shirt:'#a47150',skin:'#bb835e',hair:'#553421',eyes:'#623822',style:'bun',apron:true,phase:2.4};
+const clerkLooks={
+  equipment:{shirt:'#47786e',skin:'#d19a74',hair:'#603a27',eyes:'#69442d',style:'bob',apron:true,phase:.3},
+  market:{shirt:'#77844b',skin:'#a86d4b',hair:'#342720',eyes:'#49312a',style:'waves',apron:true,headWidth:1.05,phase:1.7},
+  bakery:bakeryWorker,
+  shop:bakeryWorker,
+  printers:{shirt:'#3a7070',skin:'#cc9479',hair:'#41322c',eyes:'#59634b',style:'sidePart',apron:true,reverse:-1,phase:2.1},
+  filaments:{shirt:'#68877b',skin:'#c28765',hair:'#623727',eyes:'#65422c',style:'bun',apron:true,phase:3.6},
+  workshop:{shirt:'#526b83',skin:'#986346',hair:'#352849',eyes:'#4e3328',style:'bob',apron:true,reverse:-1,phase:4.1},
+  accessories:{shirt:'#98664c',skin:'#d5a183',hair:'#815136',eyes:'#51634b',style:'waves',apron:true,phase:5.2}
+};
 function makeInterior(shop){
   const kind=shop.kind||shop.place,isPrintShop=!!shop.kind;
   scene=new THREE.Scene();scene.background=streetScene.background.clone();
@@ -709,7 +654,7 @@ function makeInterior(shop){
     else for(const [i,x] of [-2.3,-1.7,1.7,2.3].entries())spool(x,1.52,4.8,ink[i]);
   }
   // Cada comercio tiene quien atiende detrás del mostrador.
-  const clerk=shopPerson(scene,({equipment:'#42736e',market:'#78965f',bakery:'#b96f50',shop:'#b96f50'})[kind],'#c98e68',true);shop.clerk=clerk;
+  const clerk=createPerson(scene,clerkLooks[shop.place]);shop.clerk=clerk;
   clerk.group.name='staff-clerk:'+shop.place;
   clerk.group.position.set(0,0,6);clerk.group.rotation.y=Math.PI;
   if(shop.place==='equipment')clerk.group.scale.setScalar(1.07);
@@ -732,7 +677,7 @@ for(const shop of shops){
   view.userData.shopPlace=shop.place;shop.view=view;streetScene.add(view);
 }
 // Una sola persona visible durante el recorrido entre los dos locales.
-movingStaff=shopPerson(streetScene,'#b96f50','#c98e68',true);movingStaff.group.visible=false;
+movingStaff=createPerson(streetScene,bakeryWorker);movingStaff.group.visible=false;
 const surveyCanvas=document.createElement('canvas');surveyCanvas.width=1024;surveyCanvas.height=640;
 const surveyContext=surveyCanvas.getContext('2d'),surveyTexture=new THREE.CanvasTexture(surveyCanvas);surveyTexture.colorSpace=THREE.SRGBColorSpace;
 function surveyBoard(target,x,y,z,width,height){
@@ -798,15 +743,17 @@ function blocked(x,z){
   return pedestrians.some(p=>overlaps(x,z,.28,{x:p.group.position.x,z:p.group.position.z,halfX:.28,halfZ:.25}));
 }
 // Los resultados se calculan en el servidor; cada figura representa una llegada real.
-function syncPerson(copy,person){
-  if(!copy)return;copy.visible=person.group.visible;copy.position.copy(person.group.position);copy.rotation.copy(person.group.rotation);
-  for(const key of ['left','right','armL','armR']){const index=person.group.children.indexOf(person[key]);if(copy.children[index])copy.children[index].rotation.copy(person[key].rotation);}
-}
+const customerLooks=[
+  {shirt:'#bc805a',pants:'#465d62',skin:'#bf8a68',hair:'#49342b',style:'sidePart',outerwear:'jacket',phase:3},
+  {shirt:'#668586',pants:'#746154',skin:'#d39d7f',hair:'#77442c',eyes:'#667443',style:'bob',outerwear:'satchel',phase:6},
+  {shirt:'#ad965f',pants:'#44494d',skin:'#946647',hair:'#3a2926',style:'waves',outerwear:'shirt',phase:2},
+  {shirt:'#896e87',pants:'#6b6057',skin:'#b97f65',hair:'#563c29',style:'bun',outerwear:'jacket',phase:7}
+];
 function spawnCustomer(event){
   const shop=shops.find(s=>s.place==='shop');
-  const index=customers.length,colors=['#c37954','#547f7a','#a67d51','#8b7290'],skins=['#bc8a68','#dda882','#946647'];
-  const outside=shopPerson(streetScene,colors[index%4],skins[index%3]);outside.group.position.set(5.15,.26,shop.z-4.5);outside.group.userData.customer=true;
-  const inside=shopPerson(interiorScenes.shop,colors[index%4],skins[index%3]);inside.group.visible=false;
+  const look=customerLooks[customers.length%customerLooks.length];
+  const outside=createPerson(streetScene,look);outside.group.position.set(5.15,.26,shop.z-4.5);outside.group.userData.customer=true;
+  const inside=createPerson(interiorScenes.shop,look);inside.group.visible=false;
   const view=inside.group.clone(true);shop.view.add(view);
   let exterior=null;if(exteriorView){exterior=outside.group.clone(true);exteriorView.add(exterior);}
   customers.push({event,outside,inside,view,exterior,phase:'approach',wait:0,votedTopics:{}});
@@ -819,7 +766,7 @@ function walkToward(person,x,z,speed,dt){
   if(((isInside&&currentShop?.place==='shop')||(!isInside&&!currentShop))&&Math.hypot(nx-position.x,nz-position.z)<.6)return false;
   if(customers.some(c=>{const other=isInside?c.inside:c.outside;return other!==person&&other.group.visible&&Math.hypot(nx-other.group.position.x,nz-other.group.position.z)<.5;}))return false;
   p.x=nx;p.z=nz;person.group.rotation.y=Math.atan2(dx,dz);
-  const swing=Math.sin(performance.now()*.009)*.32;person.left.rotation.x=swing;person.right.rotation.x=-swing;person.armL.rotation.x=-swing;person.armR.rotation.x=swing;
+  posePerson(person,performance.now()/1000,1);
   return distance<=speed*dt+.025;
 }
 function updateCustomers(dt){
@@ -832,12 +779,14 @@ function updateCustomers(dt){
       c.outside.group.visible=false;c.inside.group.visible=true;p.set(-.35,0,-5.8);c.phase='enter';
     }else if(c.phase==='enter'&&walkToward(c.inside,-.35,2.4,4,dt)){c.phase='counter';c.wait=1;}
     else if(c.phase==='counter'){
+      posePerson(c.inside,performance.now()/1000);
       c.wait-=dt;if(c.wait<=0 && c.event.reason!=='pending'){
         if(c.event.reason==='sold'){for(const group of [c.inside.group,c.outside.group,c.view,c.exterior].filter(Boolean)){const bag=new THREE.Mesh(new THREE.BoxGeometry(.27,.32,.18),material('#d6b17f'));bag.position.set(.38,.73,.12);group.add(bag);}}
         c.phase='survey';
       }
     }else if(c.phase==='survey'&&walkToward(c.inside,2.15,-4.15,1.9,dt)){c.phase='vote';c.wait=1.6;}
     else if(c.phase==='vote'){
+      posePerson(c.inside,performance.now()/1000);
       c.wait-=dt;c.inside.armR.rotation.x=-.7-Math.max(0,Math.sin((1.6-c.wait)*Math.PI*3/1.6))*.55;
       const step=Math.min(2,Math.max(0,Math.floor((1.6-c.wait)*3/1.6))),topic=['attention','product','price'][step];
       if(!c.votedTopics[topic]){c.votedTopics[topic]=true;updateSurveyBoard();}
@@ -1005,7 +954,7 @@ function update(dt){
     const blockedByPerson=pedestrians.some(other=>other!==p&&pedestrianShouldTurn({x:p.group.position.x,z:next},p.direction,{x:other.group.position.x,z:other.group.position.z}));
     if(blockedByPerson){p.direction*=-1;p.group.rotation.y=p.direction>0?0:Math.PI;}
     if(!nearPlayer&&!blockedByPerson)p.group.position.z=next;
-    const swing=nearPlayer?0:Math.sin(performance.now()*.006+p.phase)*.3;p.left.rotation.x=swing;p.right.rotation.x=-swing;p.armL.rotation.x=-swing;p.armR.rotation.x=swing;
+    posePerson(p,performance.now()/1000,nearPlayer||blockedByPerson?0:.73);
   }
   if(room.hidden&&!doorTransition){
     if(keys.has('arrowleft'))position.yaw+=1.8*dt;if(keys.has('arrowright'))position.yaw-=1.8*dt;
@@ -1047,7 +996,10 @@ function update(dt){
     const target=(customerAtDoor||workerAtDoor)?DOOR_ANGLE:0,door=currentShop.interiorDoor;
     door.rotation.y+=THREE.MathUtils.clamp(target-door.rotation.y,-dt*2.4,dt*2.4);
   }
-  if(currentShop&&exteriorView)for(const pair of exteriorMoving){pair.copy.visible=pair.original.visible;pair.copy.position.copy(pair.original.position);pair.copy.rotation.copy(pair.original.rotation);for(const limb of pair.limbs)limb.copy.rotation.copy(limb.original.rotation);}
+  if(currentShop&&exteriorView)for(const {original,copy,person} of exteriorMoving){
+    if(person)syncPerson(copy,person);
+    else{copy.visible=original.visible;copy.position.copy(original.position);copy.rotation.copy(original.rotation);}
+  }
 }
 // El mismo reloj mantiene el movimiento del cielo al entrar o salir de los locales.
 const skyStart=performance.now(),cloudSpeed=.02;
@@ -1065,8 +1017,10 @@ function openLevels(){if(!room.hidden||doorTransition)return;keys.clear();docume
 function openGroup(){if(!room.hidden||doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Grupo y ranking';frame.src='group.php?inside=1';room.hidden=false;}
 function setClerk(shop,visible,z=6,angle=Math.PI){
   const person=shop.clerk;person.group.visible=visible;person.group.position.z=z;person.group.rotation.y=angle;
-  const swing=visible&&z!==6?Math.sin(performance.now()*.009)*.3:0;
-  person.left.rotation.x=swing;person.right.rotation.x=-swing;person.armL.rotation.x=-swing;person.armR.rotation.x=swing;
+  if(visible){
+    const attention=currentShop===shop&&position.z>-.5?THREE.MathUtils.clamp(Math.atan2(-position.x,z-position.z),-.36,.36):0;
+    posePerson(person,performance.now()/1000,z===6?0:1,attention);
+  }
   syncPerson(shop.view.getObjectByName('staff-clerk:'+shop.place),person);
   if(exteriorView)syncPerson(exteriorView.getObjectByName('staff-clerk:'+shop.place),person);
 }
@@ -1077,6 +1031,7 @@ function routePoint(points,t){
 function updateStaff(){
   const bakery=shops.find(s=>s.place==='bakery'),shop=shops.find(s=>s.place==='shop'),workshop=shops.find(s=>s.place==='workshop');
   if(workshop)setClerk(workshop,!!printState?.worker_hired);
+  if(currentShop&&currentShop!==bakery&&currentShop!==shop&&currentShop!==workshop)setClerk(currentShop,true);
   movingStaff.group.visible=false;
   if(staffChoice==='separate'){setClerk(bakery,true);setClerk(shop,true);return;}
   if(staffChoice!=='shared'){setClerk(bakery,false);setClerk(shop,false);return;}
@@ -1089,7 +1044,7 @@ function updateStaff(){
     else{
       const points=[[from.side*7.35,from.z],[from.side*5.1,from.z],[from.side*4.4,from.z+(to.z-from.z)*.3],[to.side*4.4,from.z+(to.z-from.z)*.7],[to.side*5.1,to.z],[to.side*7.35,to.z]];
       const p=routePoint(points,(t-.25)/.5);movingStaff.group.visible=true;movingStaff.group.position.set(p.x,.26,p.z);movingStaff.group.rotation.y=p.angle;
-      const swing=Math.sin(performance.now()*.009)*.3;movingStaff.left.rotation.x=swing;movingStaff.right.rotation.x=-swing;movingStaff.armL.rotation.x=-swing;movingStaff.armR.rotation.x=swing;
+      posePerson(movingStaff,performance.now()/1000,1);
     }
   }else{
     const place=w.to&&now>=w.end?w.to:(w.place||w.from||'bakery');setClerk(bakery,place==='bakery');setClerk(shop,place==='shop');
