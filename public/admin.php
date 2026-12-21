@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/SchoolAccounts.php';require __DIR__.'/../src/EdumegStore.php';require __DIR__.'/../src/AdminStore.php';
-use BusinessTycoon\{GameStore,SchoolAccounts,EdumegStore,AdminStore};
+require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameStore.php';require __DIR__.'/../src/SchoolAccounts.php';require __DIR__.'/../src/EdumegStore.php';require __DIR__.'/../src/AdminStore.php';require __DIR__.'/../src/StaffSession.php';
+use BusinessTycoon\{GameStore,SchoolAccounts,EdumegStore,AdminStore,StaffSession};
 $secure=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')||($_SERVER['HTTP_X_FORWARDED_PROTO']??'')==='https';
 ini_set('session.use_strict_mode','1');session_set_cookie_params(['path'=>'/','httponly'=>true,'secure'=>$secure,'samesite'=>'Lax']);session_start();header('Cache-Control: no-store');header('X-Frame-Options: DENY');
 function adminH(string $s):string{return htmlspecialchars($s,ENT_QUOTES,'UTF-8');}
 try{$game=new GameStore();$school=new SchoolAccounts();$edu=new EdumegStore();$admin=new AdminStore();}catch(Throwable $e){http_response_code(503);exit('Falta actualizar la base de datos del panel.');}
-$_SESSION['admin_csrf']??=bin2hex(random_bytes(24));$message='';$actor=$admin->staff((int)($_SESSION['staff_id']??0));
+$_SESSION['admin_csrf']??=bin2hex(random_bytes(24));$message='';$actor=StaffSession::current($admin);
 if($_SERVER['REQUEST_METHOD']==='POST')try{
     if(!hash_equals($_SESSION['admin_csrf'],(string)($_POST['csrf']??'')))throw new DomainException('La sesión venció. Recargá la página.');
     $action=(string)($_POST['action']??'');
-    if($action==='login'){$actor=$admin->login((string)($_POST['email']??''),(string)($_POST['password']??''),(string)($_SERVER['REMOTE_ADDR']??''));session_regenerate_id(true);$_SESSION['staff_id']=(int)$actor['id'];}
-    elseif($action==='logout'){unset($_SESSION['staff_id'],$_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id']);session_regenerate_id(true);}
+    if($action==='login'){$actor=$admin->login((string)($_POST['email']??''),(string)($_POST['password']??''),(string)($_SERVER['REMOTE_ADDR']??''));session_regenerate_id(true);unset($_SESSION['edumeg_staff_id']);$_SESSION['staff_id']=(int)$actor['id'];}
+    elseif($action==='logout'){unset($_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id']);session_regenerate_id(true);}
     else{
         if(!$actor)throw new DomainException('Iniciá sesión para administrar.');
         if($action==='open_course'){$id=(int)($_POST['course_id']??0);$ids=array_map('intval',array_column($admin->courses($actor),'id'));if(!in_array($id,$ids,true))throw new DomainException('No tenés acceso a ese curso.');$_SESSION['teacher_class_id']=$id;$_SESSION['staff_teacher_id']=(int)$actor['id'];header('Location: group.php',true,303);exit;}
@@ -24,10 +24,10 @@ if($_SERVER['REQUEST_METHOD']==='POST')try{
     }
     header('Location: admin.php',true,303);exit;
 }catch(DomainException $e){$message=$e->getMessage();}catch(Throwable $e){$message='No se pudo completar la operación.';}
-$actor=$admin->staff((int)($_SESSION['staff_id']??0));$csrf=adminH($_SESSION['admin_csrf']);if(isset($_SESSION['admin_message'])){$message=$_SESSION['admin_message'];unset($_SESSION['admin_message']);}
+$actor=StaffSession::current($admin);$csrf=adminH($_SESSION['admin_csrf']);if(isset($_SESSION['admin_message'])){$message=$_SESSION['admin_message'];unset($_SESSION['admin_message']);}
 ?><!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · Empresario SIL</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio"></head><body><main class="group-page"><header class="group-header"><div><span>EMPRESARIO SIL</span><h1>Administración</h1></div></header>
 <?php if($message): ?><p class="notice" role="status"><?= adminH($message) ?></p><?php endif; ?>
-<?php if(!$actor): ?><section class="panel"><h2>Ingreso del equipo</h2><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Correo <input name="email" type="email" autocomplete="username" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button name="action" value="login">Ingresar</button></form></section>
+<?php if(!$actor): ?><section class="panel"><h2>Ingreso del equipo</h2><p>Si administrás EduMeg, ingresá con esa cuenta.</p><p><a class="button" href="admin_edumeg_start.php">Ingresar con EduMeg →</a></p><details><summary>Usar una cuenta del equipo del juego</summary><form method="post" class="account-form"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>Correo <input name="email" type="email" autocomplete="username" required></label><label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label><button name="action" value="login">Ingresar</button></form></details></section>
 <?php else: ?><section class="panel"><div class="section-head"><div><h2><?= adminH($actor['name']) ?></h2><p><?= adminH($actor['role']) ?></p></div><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><button name="action" value="logout">Cerrar sesión</button></form></div></section>
 <section class="panel"><h2>Cursos y resultados</h2><p>Ingresá a cada grupo para ver sus partidas y ranking.</p><?php foreach($admin->courses($actor) as $course): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="course_id" value="<?= (int)$course['id'] ?>"><button name="action" value="open_course"><?= adminH($course['name']) ?> →</button></form><?php endforeach; ?></section>
 <section class="panel"><h2>Alumnos y solicitudes de acceso</h2><p>Cuando un alumno solicite recuperar su contraseña, generá un código y compartilo por un medio acordado. En cuentas de EduMeg, el código permite crear una contraseña para el juego sin cambiar la de EduMeg ni perder la partida.</p><div class="ranking-wrap"><table><thead><tr><th>Curso</th><th>Alumno</th><th>Correo</th><th>Partida</th><th>Recuperación</th></tr></thead><tbody><?php foreach($admin->students($actor) as $s): $summary=json_decode((string)($s['summary']??''),true)?:[]; ?><tr><td><?= adminH($s['course']) ?></td><td><?= adminH($s['full_name']) ?></td><td><?= adminH($s['email']) ?></td><td><?= $s['id']===null?'Sin iniciar':((int)($summary['sold']??0).' vendidos') ?></td><td><?php if(!empty($s['requested_at'])): ?><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="student_id" value="<?= (int)$s['id'] ?>"><button name="action" value="grant_reset">Dar acceso temporal</button></form><?php else: ?>Sin solicitud<?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></section>

@@ -11,6 +11,7 @@ require __DIR__.'/../src/EdumegClient.php';
 require __DIR__.'/../src/EdumegStore.php';
 require __DIR__.'/../src/SchoolAccounts.php';
 require __DIR__.'/../src/AdminStore.php';
+require __DIR__.'/../src/StaffSession.php';
 require_once __DIR__.'/../src/BusinessFinance.php';
 use BusinessTycoon\GameStore;
 use BusinessTycoon\GameProgress;
@@ -21,13 +22,14 @@ use BusinessTycoon\EdumegStore;
 use BusinessTycoon\EdumegPromotion;
 use BusinessTycoon\SchoolAccounts;
 use BusinessTycoon\AdminStore;
+use BusinessTycoon\StaffSession;
 session_start();
 function h(string $value):string{return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 $_SESSION['group_csrf']??=bin2hex(random_bytes(24));
 $message='';
 try{$store=new GameStore();$school=new SchoolAccounts();}catch(Throwable $e){http_response_code(503);exit('No se pudo abrir la base de datos o falta actualizar el registro escolar. Pedile a la persona administradora que revise el servidor.');}
 if(isset($_SESSION['staff_teacher_id'])){
-    try{$staffStore=new AdminStore();$staff=$staffStore->staff((int)$_SESSION['staff_teacher_id']);$allowed=$staff?array_map('intval',array_column($staffStore->courses($staff),'id')):[];if(!$staff||!in_array((int)($_SESSION['teacher_class_id']??0),$allowed,true))unset($_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id'],$_SESSION['edumeg_admin']);}
+    try{$staffStore=new AdminStore();$staff=StaffSession::current($staffStore);$allowed=$staff?array_map('intval',array_column($staffStore->courses($staff),'id')):[];if(!$staff||(int)$staff['id']!==(int)$_SESSION['staff_teacher_id']||!in_array((int)($_SESSION['teacher_class_id']??0),$allowed,true))unset($_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id'],$_SESSION['edumeg_admin']);}
     catch(Throwable $e){unset($_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id'],$_SESSION['edumeg_admin']);}
 }
 if($_SERVER['REQUEST_METHOD']==='POST'){
@@ -42,23 +44,23 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             $school->requestReset((string)($_POST['email']??''));$_SESSION['group_message']='Si la cuenta existe, tu solicitud quedó registrada. Pedile a tu docente el código temporal.';
         }elseif($action==='reset_password'){
             $student=$school->resetPassword((string)($_POST['email']??''),(string)($_POST['code']??''),$password,(string)($_POST['password2']??''));$payload=$store->load($student['id']);if($payload===null)throw new DomainException('No se encontró la partida.');
-            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Contraseña actualizada.';
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Contraseña actualizada.';
         }elseif($action==='school_register'){
             $payload=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
             $student=$school->register((string)($_POST['first_name']??''),(string)($_POST['last_name']??''),(string)($_POST['email']??''),(int)($_POST['course_id']??0),$password,(string)($_POST['password2']??''),$payload,GameProgress::summarize($payload,MarketRules::catalog(),GameConfig::ovens()));
-            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Tu cuenta fue creada. Tu partida se guarda en el servidor.';
         }elseif($action==='school_login'){
             $student=$school->login((string)($_POST['email']??''),$password,(string)($_SERVER['REMOTE_ADDR']??''));$payload=$store->load($student['id']);
             if($payload===null)throw new DomainException('No se encontró la partida.');
-            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Partida recuperada. Ya podés seguir jugando.';
         }elseif($action==='student_register'){
             throw new DomainException('Para crear una cuenta nueva, completá el registro con tu correo del colegio.');
         }elseif($action==='student_login'){
             $student=$store->studentLogin($code,$name,$password);$payload=$store->load($student['id']);
             if($payload===null)throw new DomainException('No se encontró la partida.');
-            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+            session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Partida recuperada. Ya podés seguir jugando.';
         }elseif($action==='class_settings'){
             $teacher=(int)($_SESSION['teacher_class_id']??0);if(!$teacher)throw new DomainException('Ingresá como docente para cambiar la configuración.');

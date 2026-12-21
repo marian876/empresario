@@ -19,10 +19,13 @@ final class EdumegClient
         if((!$validHttps&&!$testLocal)||!preg_match('/^[a-f0-9]{64}$/D',$this->key))throw new DomainException('Falta configurar la conexión con EduMeg.');
     }
     public function startUrl(string $state):string{return $this->base.'/empresario_acceso.php?state='.rawurlencode($state);}
+    public function staffStartUrl(string $state):string{return $this->base.'/empresario_admin_acceso.php?state='.rawurlencode($state);}
     public function authorized(string $key):bool{return $key!==''&&hash_equals($this->key,$key);}
     public function courses():array{return $this->request('courses')['courses']??[];}
     public function roster(int $course):array{return $this->request('roster&course='.$course);}
     public function redeem(string $code,string $state):array{return $this->request('redeem',['code'=>$code,'state'=>$state])['student']??[];}
+    public function redeemStaff(string $code,string $state):array{return $this->request('staff_redeem',['code'=>$code,'state'=>$state])['staff']??[];}
+    public function staffStatus(int $id):array{return $this->request('staff_status',['id'=>$id])['staff']??[];}
     private function request(string $action,?array $post=null):array
     {
         $ch=curl_init($this->base.'/empresario_api.php?action='.$action);

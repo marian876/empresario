@@ -20,7 +20,7 @@ try{
     $initial=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
     $student=(new EdumegStore())->enter($identity,$initial,GameProgress::summarize($initial,MarketRules::catalog(),GameConfig::ovens()));
     $payload=(new GameStore())->load($student['id']);if($payload===null)throw new DomainException('No se pudo recuperar tu partida.');
-    session_regenerate_id(true);unset($_SESSION['teacher_class_id'],$_SESSION['edumeg_admin'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id']);$_SESSION['edumeg_identity']=true;$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
+    session_regenerate_id(true);unset($_SESSION['teacher_class_id'],$_SESSION['edumeg_admin'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id']);$_SESSION['edumeg_identity']=true;$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
     GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Ingresaste con EduMeg. Tu partida está guardada.';
     header('Location: world.php',true,303);exit;
 }catch(DomainException $e){$message=$e->getMessage();}
