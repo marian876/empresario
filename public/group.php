@@ -29,6 +29,7 @@ session_start();
 function h(string $value):string{return htmlspecialchars($value,ENT_QUOTES,'UTF-8');}
 $_SESSION['group_csrf']??=bin2hex(random_bytes(24));
 $message='';
+$isError=false;
 try{$store=new GameStore();$school=new SchoolAccounts();}catch(Throwable $e){http_response_code(503);exit('No se pudo abrir la base de datos o falta actualizar el registro escolar. Pedile a la persona administradora que revise el servidor.');}
 if(isset($_SESSION['staff_teacher_id'])){
     try{$staffStore=new AdminStore();$staff=StaffSession::current($staffStore);$allowed=$staff?array_map('intval',array_column($staffStore->courses($staff),'id')):[];if(!$staff||(int)$staff['id']!==(int)$_SESSION['staff_teacher_id']||!in_array((int)($_SESSION['teacher_class_id']??0),$allowed,true))unset($_SESSION['staff_teacher_id'],$_SESSION['teacher_class_id'],$_SESSION['edumeg_admin']);}
@@ -94,10 +95,13 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         if(in_array($action,['school_register','school_login','reset_password','student_login','student_logout'],true))unset($_SESSION['login_email']);
         $destination=$action==='student_logout'?'entrada.php':(in_array($action,['school_register','school_login','reset_password','student_login'],true)?(isset($_GET['entry'])?'entrada_lista.php':'world.php'):'group.php'.(isset($_GET['entry'])?'?entry=1':(isset($_GET['inside'])?'?inside=1':'')));
         header('Location: '.$destination,true,303);exit;
-    }catch(DomainException $e){$message=$e->getMessage();}
-    catch(Throwable $e){$message='No se pudo completar la operación. Revisá la conexión con el servidor.';}
+    }catch(DomainException $e){$message=$e->getMessage();$isError=true;}
+    catch(Throwable $e){$message='No se pudo completar la operación. Revisá la conexión con el servidor.';$isError=true;}
 }
-if(isset($_SESSION['group_message'])){$message=$_SESSION['group_message'];unset($_SESSION['group_message']);}
+if(isset($_SESSION['group_message'])){
+    if(!$isError)$message=$_SESSION['group_message'];
+    unset($_SESSION['group_message']);
+}
 $entry=isset($_GET['entry']);$teacherId=$entry?0:(int)($_SESSION['teacher_class_id']??0);$studentClass=$entry?0:(int)($_SESSION['student_class_id']??0);
 $classId=$teacherId?:$studentClass;$class=$classId?$store->classroom($classId):null;$ranking=$class?$store->leaderboard($classId):[];
 $edumegConfigured=false;$edumegCourses=[];$edumegRoster=[];$edumegLinked=[];$edumegError='';$edumegAuthorized=false;
@@ -120,9 +124,16 @@ if(isset($_GET['json'])){
 $csrf=h($_SESSION['group_csrf']);$inside=isset($_GET['inside'])||$entry;
 $schoolCourses=$school->courses();
 ?>
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grupo y ranking · Empresario SIL</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio"></head><body<?= isset($_GET['entry'])?' class="entry-page"':'' ?>><main class="group-page">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?= $entry?'Acceso de alumnos':'Grupo y ranking' ?> · Empresario SIL</title>
+<?php if($entry): ?>
+<link rel="stylesheet" href="entrada.css?v=recepcion-1">
+<?php else: ?>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio">
+<?php endif; ?>
+</head><body<?= $entry?' class="entry-page"':'' ?>><main class="group-page">
 <header class="group-header"><div><span>EMPRESARIO SIL · COMUNIDAD</span><h1><?= isset($_SESSION['student_id'])||$teacherId?'Grupo y ranking':'Ingresá a Empresario SIL' ?></h1><p><?= isset($_SESSION['student_id'])||$teacherId?'Partidas reales compartidas entre estudiantes del mismo grupo.':'Iniciá sesión o creá tu partida para entrar al barrio y guardar tu progreso.' ?></p></div><?php if(!$inside && isset($_SESSION['student_id'])): ?><a class="button" href="world.php">Volver al barrio</a><?php endif; ?></header>
-<?php if($message): ?><div class="notice" role="status"><?= h($message) ?></div><?php endif; ?>
+<?php if($message): ?><div class="notice<?= $entry&&$isError?' notice--error':'' ?>" role="<?= $isError?'alert':'status' ?>"><?= h($message) ?></div><?php endif; ?>
 <?php if($class): ?><section class="panel"><div class="section-head"><div><span class="eyebrow">GRUPO ACTUAL</span><h2><?= h(CourseLabels::display($class['name'])) ?></h2><?php if($edumegLinked): ?><p>Origen en EduMeg: <?= h(implode(', ',array_column($edumegLinked,'course_name'))) ?></p><?php endif; ?></div><span class="badge">Actualización automática</span></div>
 <div class="ranking-wrap"><table><thead><tr><th>Puesto</th><th>Estudiante</th><th>Paquetes vendidos</th><th>Ingresos</th></tr></thead><tbody id="ranking-rows"><?php foreach($ranking as $i=>$row): ?><tr><td><?= $i+1 ?></td><td><?= h($row['name']) ?></td><td><?= (int)($row['summary']['sold']??0) ?></td><td>G. <?= number_format((int)($row['summary']['income']??0),0,',','.') ?></td></tr><?php endforeach; ?></tbody></table><p id="ranking-empty" <?= $ranking?'hidden':'' ?>>Todavía no hay estudiantes en este grupo.</p></div><p class="note">Ordenado por paquetes vendidos; los ingresos desempatarán. Los resultados provienen de las partidas de este grupo.</p></section><?php endif; ?>
 <?php if($class && $settings['level2_enabled']): ?><section class="panel"><h2>Ranking · Impresión 3D</h2><p>Compará las piezas vendidas y los ingresos del segundo emprendimiento.</p><div class="ranking-wrap"><table><thead><tr><th>Puesto</th><th>Estudiante</th><th>Piezas vendidas</th><th>Ingresos</th></tr></thead><tbody id="ranking3d-rows"></tbody></table><p id="ranking3d-empty">Cargando resultados del nivel 2…</p></div></section><?php endif; ?>
