@@ -12,6 +12,7 @@ if (!empty($_SESSION['student_id']) && !empty($_SESSION['student_class_id'])) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Bienvenidos · Empresario SIL</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=1">
     <link rel="stylesheet" href="entrada.css?v=recepcion-2">
 </head>
 <body class="welcome-page">

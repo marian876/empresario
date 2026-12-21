@@ -126,6 +126,7 @@ $schoolCourses=$school->courses();
 ?>
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $entry?'Acceso de alumnos':'Grupo y ranking' ?> · Empresario SIL</title>
+<link rel="icon" type="image/x-icon" href="favicon.ico?v=1">
 <?php if($entry): ?>
 <link rel="stylesheet" href="entrada.css?v=recepcion-1">
 <?php else: ?>
