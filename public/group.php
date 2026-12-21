@@ -56,7 +56,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
             session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Contraseña actualizada.';
         }elseif($action==='school_register'){
             try{$shared=(bool)new EdumegClient();}catch(Throwable $e){$shared=false;}if($shared)throw new DomainException('Creá tu cuenta escolar desde la opción Crear cuenta.');
-            $payload=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
+            $payload=[];
             $student=$school->register((string)($_POST['first_name']??''),(string)($_POST['last_name']??''),(string)($_POST['email']??''),(int)($_POST['course_id']??0),$password,(string)($_POST['password2']??''),$payload,GameProgress::summarize($payload,MarketRules::catalog(),GameConfig::ovens()));
             session_regenerate_id(true);unset($_SESSION['edumeg_identity'],$_SESSION['teacher_class_id'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['edumeg_admin']);$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
             GameProgress::restore($_SESSION,$payload);$_SESSION['group_message']='Tu cuenta fue creada. Tu partida se guarda en el servidor.';

@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory() as folder:
   assert subprocess.check_output(['php','-r',check],cwd=EDU,env=ee,text=True)=='10'
   # Un único ingreso reconoce la cuenta importada incluso después de solicitar recuperación.
   visitor=client();relay=post(visitor,gb+'group.php?entry=1',csrf=groupcsrf(visitor),action='identify_login',email='ana@alumnos.sil.edu.py');state=field(relay,'state')
+  assert 'identify_login' in get(visitor,gb+'group.php?entry=1')
   form=post(visitor,eb+'empresario_acceso.php',intent='identify',state=state,email='ana@alumnos.sil.edu.py');reply=post(visitor,eb+'empresario_acceso.php',state=state,_csrf=field(form,'_csrf'),email='ana@alumnos.sil.edu.py',password='nueva123')
   get(visitor,gb+'edumeg_callback.php?'+urllib.parse.urlencode({'state':state,'code':field(reply,'code')}))
   assert 'Tu partida' in get(visitor,gb+'group.php')

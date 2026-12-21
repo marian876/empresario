@@ -71,23 +71,22 @@ literales de PHP. El servidor debe tener PHP 8.2 o superior, `pdo_mysql`, `mbstr
 ## 4. Comprobar
 
 Para actualizar una instalación anterior, ejecutá también
-`database/004_school_accounts.sql` y `database/005_administracion.sql` en su base
-MySQL. En instalaciones con la versión anterior de EduMeg ejecutá una sola vez
-`database/006_reunir_modalidades.sql`: permite que dos modalidades de una sección
-apunten al mismo curso. Estas migraciones no borran partidas.
+`database/004_school_accounts.sql`, `database/005_administracion.sql` y
+`database/007_cuentas_compartidas.sql` en su base MySQL. En instalaciones con la
+versión anterior de EduMeg ejecutá también `database/006_reunir_modalidades.sql`.
+La estructura admite varios cursos de origen, pero actualmente la importación se
+limita a BATAN. Estas migraciones no borran partidas.
 Con `php scripts/provision_courses.php` se crean los cursos solicitados, incluido Docente, sin
 alterar alumnos. Para crear la primera administradora de forma privada, ejecutá
 `php scripts/create_admin.php` en la terminal del servidor y completá los datos allí;
 solo funciona si todavía no existe ningún usuario del equipo. Luego el panel está en
 `public/admin.php`; la administración puede dar acceso a docentes y asignar cursos.
-El alumno crea su cuenta con apellidos, nombres, correo institucional, curso y
-contraseña, y luego ingresa con correo y contraseña. Las cuentas creadas antes con
-código de grupo pueden seguir ingresando desde «Acceder a una partida anterior».
-Una cuenta local y otra de EduMeg preexistentes no se fusionan automáticamente.
+El alumno crea su cuenta compartida con apellidos, nombres, correo institucional,
+curso y contraseña; la misma cuenta sirve para el juego y EduMeg. Una cuenta local
+antigua y otra de EduMeg preexistentes no se fusionan automáticamente.
 El alumno solicita acceso temporal y el equipo autorizado genera un código de un
-solo uso, válido durante 15 minutos y limitado a cinco intentos. Si fue importado
-de EduMeg, ese código permite crear una contraseña propia del juego para la misma
-partida; no cambia la contraseña de EduMeg y continúa habilitado el acceso con EduMeg.
+solo uso, válido durante 15 minutos y limitado a cinco intentos. En las cuentas
+compartidas, la nueva contraseña se aplica a EduMeg y al juego sin reemplazar la partida.
 
 Si tenés acceso SSH, desde la carpeta que contiene `src` ejecutá:
 

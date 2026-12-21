@@ -17,7 +17,8 @@ try{
     $expected=$_SESSION['edumeg_state']??null;unset($_SESSION['edumeg_state']);$state=(string)($_GET['state']??'');$code=(string)($_GET['code']??'');
     if(($_SERVER['REQUEST_METHOD']??'')!=='GET'||!is_array($expected)||($expected['expires']??0)<time()||!hash_equals((string)$expected['value'],$state)||!preg_match('/^[a-f0-9]{64}$/D',$code))throw new DomainException('El acceso venció. Volvé a iniciar desde el juego.');
     $identity=(new EdumegClient())->redeem($code,$state);
-    $initial=isset($_SESSION['student_id'])?[]:GameProgress::extract($_SESSION);
+    // El acceso exige cuenta: nunca heredamos el estado residual de otra sesión.
+    $initial=[];
     $student=(new EdumegStore())->enter($identity,$initial,GameProgress::summarize($initial,MarketRules::catalog(),GameConfig::ovens()));
     $payload=(new GameStore())->load($student['id']);if($payload===null)throw new DomainException('No se pudo recuperar tu partida.');
     session_regenerate_id(true);unset($_SESSION['teacher_class_id'],$_SESSION['edumeg_admin'],$_SESSION['staff_teacher_id'],$_SESSION['staff_id'],$_SESSION['edumeg_staff_id'],$_SESSION['login_email']);$_SESSION['edumeg_identity']=true;$_SESSION['student_id']=$student['id'];$_SESSION['student_class_id']=$student['classroom_id'];$_SESSION['student_name']=$student['name'];
