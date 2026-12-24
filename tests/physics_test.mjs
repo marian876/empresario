@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from '../public/physics.mjs';
+import {atKitchenIsland,kitchenBlocks,kitchenIsland,kitchenStaffRoute} from '../public/kitchen-layout.mjs';
 const lamp={x:5.65,z:3,halfX:.12,halfZ:.12};
 assert.equal(overlaps(5.2,3,.3,lamp),false,'un peatón pasa por el carril sin atravesar el farol');
 assert.equal(overlaps(5.5,3,.3,lamp),true,'un personaje no debe atravesar el farol');
@@ -19,4 +20,12 @@ assert.equal(blocksInteriorView({min:{x:-4,y:0,z:-12},max:{x:4,y:8,z:-7}}),false
 const cornerBuildings=[{x:10,z:60.6,halfX:4.7,halfZ:3.05}];
 assert.equal(vegetationClearOfBuildings(6.25,62,1.2,cornerBuildings),false,'evita una copa atravesando el edificio de la esquina');
 assert.equal(vegetationClearOfBuildings(6.25,70,1.2,cornerBuildings),true,'conserva árboles con espacio suficiente');
+assert.equal(atKitchenIsland(0,-3.8),false,'la receta no se abre desde la entrada');
+assert.equal(atKitchenIsland(kitchenIsland.x,-.68),true,'la mesa se puede usar desde el frente');
+assert.ok(atKitchenIsland(-1.12,1.4)&&!kitchenBlocks(-1.12,1.4),'la mesa se puede usar desde el pasillo');
+assert.equal(kitchenBlocks(kitchenIsland.x,kitchenIsland.z),true,'no se atraviesa la mesa de preparación');
+for(let i=1;i<kitchenStaffRoute.length;i++){
+  const [x,z]=kitchenStaffRoute[i-1],[endX,endZ]=kitchenStaffRoute[i];
+  for(let j=0;j<=40;j++)assert.ok(!kitchenBlocks(x+(endX-x)*j/40,z+(endZ-z)*j/40),'el recorrido de la persona contratada evita el mobiliario');
+}
 console.log('Pruebas de colisiones: correctas');

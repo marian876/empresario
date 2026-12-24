@@ -139,6 +139,14 @@ if (bar && label) {
       cell.liveError.hidden = !(result?.error || result?.validationError) || editing || !!serverError;
       cell.liveError.textContent = result?.error || result?.validationError || '';
     }
+    showProgress();
+  }
+  const progress = section?.querySelector('#sheet-progress');
+  function showProgress() {
+    if (!progress) return;
+    const done = inputs.filter(input => { const cell = cells.get(input); return cell.hidden.value.trim() && !cell.td.classList.contains('has-error') && !(cell.editing || (input === selected && barEditing)); }).length;
+    progress.hidden = false;
+    progress.textContent = '⭐'.repeat(done) + '☆'.repeat(inputs.length - done) + (done === inputs.length ? ' ¡Todas! Ahora revisalas.' : ` ${done} de ${inputs.length}`);
   }
   function select(input) {
     if (selected && selected !== input) cells.get(selected).td.classList.remove('selected');
