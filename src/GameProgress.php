@@ -5,7 +5,7 @@ namespace BusinessTycoon;
 /** Campos de la partida que se comparten entre dispositivos del mismo alumno. */
 final class GameProgress
 {
-    private const KEYS=['avatar','onboarding','game','oven','level','printing','bakery_paused_at','city_clock','bakery_clock','bakery_job','equipment','shopping_cart','cart_receipts','manager','staff','worker','shop_cycle','feedback','market_history','worksheet_practice','cost_plan','plan_worksheet','shopping_plan'];
+    private const KEYS=['avatar','onboarding','game','oven','level','printing','bakery_paused_at','city_clock','bakery_clock','bakery_job','equipment','shopping_cart','cart_receipts','manager','staff','worker','shop_cycle','feedback','market_history','worksheet_practice','cost_plan','plan_worksheet','shopping_plan','concept_quiz'];
     public static function extract(array $session): array
     {
         return array_intersect_key($session,array_flip(self::KEYS));

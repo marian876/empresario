@@ -36,6 +36,19 @@ with tempfile.TemporaryDirectory() as folder:
         assert 'Ver ejemplo' not in page and 'SUMA(B2:B4)' not in page and 'Sumá B2' not in page, 'la planilla no regala las respuestas'
         plan=dict(recipe='standard',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica',oven='basic',staff='separate',method='manual',use_mitts='1')
         act('costs',action='plan_update',**plan)
+        bank=json.loads(subprocess.check_output(['php','-r',"require 'src/ConceptQuiz.php'; echo json_encode(array_map(fn($q)=>$q[2][0],BusinessTycoon\\ConceptQuiz::bank()));"],cwd=root,text=True))
+        def quiz(place,page,right=True):
+            data={}
+            for slot,item,body in re.findall(r'name="quiz_id\[(\d)\]" value="(\w+)">(.*?)</fieldset>',page,re.S):
+                options=[html.unescape(t) for t in re.findall(r'<span>(.*?)</span>',body)];good=options.index(bank[item])
+                data[f'quiz_id[{slot}]']=item;data[f'quiz[{slot}]']=str(good if right else (good+1)%3)
+            assert data,'hay preguntas para responder'
+            return act(place,action='quiz_answer',**data)
+        assert 'id="planilla"' not in page and 'Las palabras que vas a usar' in page,'primero las palabras y las preguntas'
+        assert 'respondé tus 3 preguntas' in act('costs',action='practice_plan',B4='=B2/B3') and state()['worksheet_ready'] is False
+        page=act('costs',action='quiz_start');assert page.count('<fieldset')==3 and page==get(student,'index.php?place=costs')[1]
+        page=quiz('costs',page,False);assert page.count('Casi.')==3 and 'id="planilla"' not in page
+        page=quiz('costs',page);assert 'id="planilla"' in page and '<fieldset' not in page
         act('costs',action='practice_plan',B5='=SUMA(B2:B4)',B10='=B8/B9',B19='=SUMA(B11:B18)',B20='=SUMA(B5:B7)+B10+B19',B22='=B20/B21',B25='=B20+B23*B24',B26='=B25/B21')
         wanted={'basic','bowl','tray','mitts','whisk','harina_basica','azucar_basica','manteca_basica'}
         items=state()['shopping_list'];assert set(status())==wanted and items['missing']==8 and items['total']==522000+30000+38000+15000+17000+5000+9300+13800
@@ -77,6 +90,8 @@ with tempfile.TemporaryDirectory() as folder:
         # Se elige cuántos paquetes preparar, hasta donde alcanzan los ingredientes.
         assert '30 paquetes' in kitchen and '40 paquetes' not in kitchen
         cook=dict(action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
+        page=act('bakery',batches='2',**cook);assert 'respondé tus 3 preguntas' in page and not state()['bakery_job'],'cada tanda pide otra ronda'
+        assert 'ya podés cocinar' in quiz('bakery',page) and 'id="preguntas"' not in get(student,'index.php?place=bakery')[1]
         assert 'No te alcanza' in act('bakery',batches='4',**cook) and 'cantidad de paquetes válida' in act('bakery',batches='0',**cook) and not state()['bakery_job']
         before=state();assert 'estarán listos 20 paquetes' in act('bakery',batches='2',**cook)
         after=state();assert before['cash']-after['cash']==2*((2000+5000+1000)+90*400) and after['materials']['harina_basica']==1 and after['bakery_job']['minutes']==180
