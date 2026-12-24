@@ -17,6 +17,16 @@ $payload=$store->load($ana['id']);$check($payload['level']===1&&$payload['avatar
 $session=[];GameProgress::restore($session,$payload);$saved=GameProgress::extract($session);
 $store->save($ana['id'],$saved,GameProgress::summarize($saved,[],[]));
 $check(Avatar::ofClass($class['id'],$path)[$ana['id']]===$choice,'sigue después de un guardado del juego');
+// Un avatar guardado con las listas anteriores se sigue viendo, con todo lo que tenía.
+$old=['hair'=>'pony','hairColor'=>'blond','skin'=>'light','face'=>'lashes','eyes'=>'blue','outfit'=>'overalls','top'=>'yellow','bottom'=>'jeans','extra'=>'bow'];
+$read=static function(array $avatar)use($store,$beto,$class,$path,$summary):array{$store->save($beto['id'],['avatar'=>$avatar],['avatar'=>$avatar]+$summary);return Avatar::ofClass($class['id'],$path)[$beto['id']]??[];};
+$now=$read($old);
+$check($now['figure']==='girl'&&$now['hair']==='pony'&&$now['lashes']==='yes'&&$now['legs']==='overalls'&&$now['bow']==='yes'&&$now['earrings']==='no'&&$now['top']==='yellow','pasa a las listas nuevas');
+$now=$read(['hair'=>'buzz','face'=>'freckles','outfit'=>'satchel','extra'=>'glasses']+$old);
+$check($now['figure']==='boy'&&$now['freckles']==='yes'&&$now['bag']==='yes'&&$now['outfit']==='longsleeve'&&$now['glasses']==='yes','conserva bolso, pecas y anteojos');
+foreach(['sidePart','buzz','waves','bob','long','pony','bun','braids'] as $hair)foreach(['smile','calm','freckles','lashes'] as $face)foreach(['shirt','stripes','jacket','satchel','overalls','dress'] as $outfit)foreach(['none','glasses','earrings','headband','bow'] as $extra)
+    $check(Avatar::clean(Avatar::upgrade(compact('hair','face','outfit','extra')+$old))!==null,"se perdería $hair $face $outfit $extra");
+$store->save($beto['id'],['level'=>1],$summary);
 foreach([['hair'=>'<script>']+$choice,array_slice($choice,1),['hair'=>['bob']]+$choice] as $bad){
     try{Avatar::save($beto['id'],$bad,$path);$check(false,'debía rechazar una opción inventada');}catch(DomainException){}
 }

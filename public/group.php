@@ -128,7 +128,7 @@ $schoolCourses=$school->courses();
 <title><?= $entry?'Acceso de alumnos':'Grupo y ranking' ?> · Empresario SIL</title>
 <link rel="icon" type="image/x-icon" href="favicon.ico?v=1">
 <?php if($entry): ?>
-<link rel="stylesheet" href="entrada.css?v=recepcion-1">
+<link rel="stylesheet" href="entrada.css?v=pelicula-1">
 <?php else: ?>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css?v=2"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio"><link rel="stylesheet" href="film-pages.css?v=1">
 <?php endif; ?>

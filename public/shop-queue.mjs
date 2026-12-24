@@ -1,5 +1,5 @@
 // Conexión con los compañeros y turno en las tiendas compartidas.
-import {lineSlot,counterSlot} from './classmates.mjs?v=pelicula-2';
+import {lineSlot,counterSlot} from './classmates.mjs?v=figuras-1';
 
 export const QUEUE_PLACES=new Set(['equipment','market','printers','filaments','accessories']);
 

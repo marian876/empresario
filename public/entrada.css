@@ -380,3 +380,42 @@ select:focus-visible {
         display: none;
     }
 }
+
+/* Mismo aire de película animada que el resto del juego: crema, letras redondas y botones que se aprietan. */
+:root{--film-ink:#4a3560;--film-soft:#6a5680;--film-cream:#fffaf0}
+body{font-family:'Baloo 2','Fredoka','SF Pro Rounded',ui-rounded,'Arial Rounded MT Bold','Nunito',system-ui,sans-serif;color:var(--film-ink)}
+:is(button,a,summary,input,select):focus-visible,.room-head button:focus-visible{outline:3px solid #7a4fd0}
+.entry-room{border:5px solid #fff;border-radius:32px;background:var(--film-cream);box-shadow:0 8px 0 #e5cfa8,0 24px 50px #4a356070}
+.room-head{background:linear-gradient(120deg,#ffd75e,#ffab5c);border:0;color:var(--film-ink)}
+.room-label{background:#fffaf0;color:#a83c1c;font-weight:900;letter-spacing:.03em}
+.room-head h1{font-weight:900;letter-spacing:-.01em}
+.room-head button{border:3px solid #fff;background:var(--film-cream);color:var(--film-ink);line-height:.9;box-shadow:0 3px 0 #dd9a1c}
+.room-head button:hover{background:#fff}
+.room-message{color:var(--film-soft);font-weight:700}
+.entry-room iframe{background:var(--film-cream)}
+.welcome-walk{border:4px solid #fff;border-radius:26px;background:var(--film-cream);color:var(--film-ink);font-weight:800;box-shadow:0 6px 0 #e5cfa8,0 16px 30px #4a356060}
+.welcome-walk kbd{border:0;border-radius:8px;background:#f1eaff;padding:2px 8px;font-weight:900;box-shadow:0 3px 0 #cdbdea}
+.welcome-walk button,#welcome-counter{border:3px solid #fff;border-radius:18px;background:linear-gradient(#ffd75e,#ffc02e);color:var(--film-ink);font-weight:900;box-shadow:0 4px 0 #dd9a1c}
+.welcome-walk button:hover,#welcome-counter:hover{background:#ffd75e}
+#welcome-counter{border-radius:50%;box-shadow:0 4px 0 #dd9a1c,0 8px 18px #4a356060}
+.entry-page{background:var(--film-cream);scrollbar-color:#e0c9a0 var(--film-cream)}
+.entry-page .panel{border:4px solid #fff;border-radius:26px;background:#fff;box-shadow:0 5px 0 #f1dfc3,0 12px 24px #4a35601c}
+.entry-page .eyebrow{background:#ffe7a8;color:#8a3a1c;font-weight:900;letter-spacing:.03em}
+.entry-page h2{color:var(--film-ink);font-size:24px;font-weight:900;letter-spacing:-.01em}
+.entry-page p{color:var(--film-soft)}
+.entry-page label{color:var(--film-ink);font-weight:800}
+.entry-page input:not([type="hidden"]),.entry-page select{min-height:46px;border:2px solid #ecd6b6;border-radius:14px;color:var(--film-ink);font-weight:700;box-shadow:none}
+.entry-page input::placeholder{color:#7b6d86;font-weight:600}
+.entry-page button,.entry-page .button{min-height:46px;border:3px solid #fff;border-radius:18px;background:linear-gradient(#ff9173,#ff7a59);color:#3b1408;font-size:16px;font-weight:900;box-shadow:0 5px 0 #cf4b30,0 10px 18px #4a356024}
+.entry-page button:active,.entry-page .button:active,.welcome-walk button:active{transform:translateY(3px);box-shadow:0 1px 0 #cf4b30}
+.entry-page .secondary{background:#fff;color:var(--film-ink);box-shadow:0 4px 0 #e5cfa8,0 8px 16px #4a356020}
+.entry-page summary{padding:4px 0;color:#0b6f67;font-size:15px;font-weight:800}
+.entry-page .notice{border:0;border-radius:18px;background:#d8f6ea;color:#14594a;font-weight:700}
+.entry-page .notice--error{background:#ffe0d6;color:#8f3018}
+@media (max-width: 760px) {
+    .welcome-walk button { white-space: nowrap; }
+    .welcome-walk { padding: 8px; gap: 10px; }
+}
+@media (max-width: 430px) {
+    .welcome-walk > span { display: none; }
+}

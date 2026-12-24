@@ -1,7 +1,8 @@
 {
+  "figure": {"label": "¿Varón o Mujer?", "options": {"boy": {"label": "Varón"}, "girl": {"label": "Mujer"}}},
   "hair": {"label": "Peinado", "options": {
-    "sidePart": {"label": "Con jopo"}, "buzz": {"label": "Bien corto"}, "waves": {"label": "Con rulos"}, "bob": {"label": "Carré"},
-    "long": {"label": "Largo y suelto"}, "pony": {"label": "Cola de caballo"}, "bun": {"label": "Rodete"}, "braids": {"label": "Dos trenzas"}
+    "sidePart": {"label": "Con jopo", "for": "boy"}, "buzz": {"label": "Bien corto", "for": "boy"}, "spiky": {"label": "Con puntas", "for": "boy"}, "fringe": {"label": "Con flequillo", "for": "boy"}, "waves": {"label": "Con rulos"}, "bob": {"label": "Carré", "for": "girl"},
+    "long": {"label": "Largo y suelto", "for": "girl"}, "pony": {"label": "Cola de caballo", "for": "girl"}, "bun": {"label": "Rodete", "for": "girl"}, "braids": {"label": "Dos trenzas", "for": "girl"}
   }},
   "hairColor": {"label": "Color de pelo", "options": {
     "black": {"label": "Negro", "color": "#2b2027"}, "brown": {"label": "Castaño oscuro", "color": "#5a3322"}, "chestnut": {"label": "Castaño claro", "color": "#94572f"},
@@ -11,24 +12,29 @@
     "light": {"label": "Muy claro", "color": "#f8d2b8"}, "fair": {"label": "Claro", "color": "#efb68f"}, "tan": {"label": "Trigueño", "color": "#d99466"},
     "brown": {"label": "Moreno", "color": "#b06f45"}, "dark": {"label": "Oscuro", "color": "#7c4a30"}
   }},
-  "face": {"label": "Cara", "options": {
-    "smile": {"label": "Sonrisa grande"}, "calm": {"label": "Sonrisa tranquila"}, "freckles": {"label": "Con pecas"}, "lashes": {"label": "Pestañas largas"}
-  }},
+  "face": {"label": "Sonrisa", "options": {"smile": {"label": "Grande"}, "calm": {"label": "Tranquila"}}},
   "eyes": {"label": "Color de ojos", "options": {
     "brown": {"label": "Marrones", "color": "#8a5530"}, "green": {"label": "Verdes", "color": "#5c9a55"}, "blue": {"label": "Celestes", "color": "#4a9ad4"}, "gray": {"label": "Grises", "color": "#8396a6"}
   }},
-  "outfit": {"label": "Ropa", "options": {
-    "shirt": {"label": "Remera con cuello"}, "stripes": {"label": "Remera a rayas"}, "jacket": {"label": "Buzo"}, "satchel": {"label": "Manga larga y bolso"}, "overalls": {"label": "Jardinero"}, "dress": {"label": "Vestido"}
+  "freckles": {"label": "Pecas", "together": "Detalles de la cara", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "lashes": {"label": "Pestañas largas", "together": "Detalles de la cara", "for": "girl", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "outfit": {"label": "Ropa de arriba", "options": {
+    "shirt": {"label": "Remera con cuello"}, "stripes": {"label": "Remera a rayas"}, "longsleeve": {"label": "Manga larga"}, "jacket": {"label": "Buzo"}, "sport": {"label": "Camiseta de fútbol"}, "dress": {"label": "Vestido", "for": "girl"}
   }},
   "top": {"label": "Color de arriba", "options": {
     "red": {"label": "Rojo", "color": "#f0564a"}, "orange": {"label": "Naranja", "color": "#ff9a3c"}, "yellow": {"label": "Amarillo", "color": "#ffcc3d"}, "green": {"label": "Verde", "color": "#3fb56b"},
     "teal": {"label": "Turquesa", "color": "#1fb5ad"}, "blue": {"label": "Azul", "color": "#3f86e8"}, "purple": {"label": "Violeta", "color": "#8d62d9"}, "pink": {"label": "Rosa", "color": "#f277a8"}
   }},
+  "legs": {"label": "Ropa de abajo", "options": {
+    "pants": {"label": "Pantalón"}, "shorts": {"label": "Short"}, "overalls": {"label": "Jardinero"}, "skirt": {"label": "Pollera", "for": "girl"}
+  }},
   "bottom": {"label": "Color de abajo", "options": {
     "jeans": {"label": "Vaquero", "color": "#3565b3"}, "navy": {"label": "Azul oscuro", "color": "#2c3d6b"}, "black": {"label": "Negro", "color": "#34323f"}, "brown": {"label": "Marrón", "color": "#7d5236"},
     "green": {"label": "Verde", "color": "#3d7a57"}, "beige": {"label": "Beige", "color": "#d8b98a"}
   }},
-  "extra": {"label": "Accesorio", "options": {
-    "none": {"label": "Ninguno"}, "glasses": {"label": "Anteojos"}, "earrings": {"label": "Aritos"}, "headband": {"label": "Vincha"}, "bow": {"label": "Moño"}
-  }}
+  "glasses": {"label": "Anteojos", "together": "Accesorios", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "bag": {"label": "Bolso", "together": "Accesorios", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "earrings": {"label": "Aritos", "together": "Accesorios", "for": "girl", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "headband": {"label": "Vincha", "together": "Accesorios", "for": "girl", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}},
+  "bow": {"label": "Moño", "together": "Accesorios", "for": "girl", "options": {"no": {"label": "No"}, "yes": {"label": "Sí"}}}
 }
