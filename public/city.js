@@ -3,9 +3,9 @@ import {parsePrintModel,fitPrintModel} from './model3d.mjs?v=20261217-dimensione
 import {projectPrintInventory} from './print_inventory.mjs?v=20261217-inventario';
 import {applyFoodInventory,projectFoodInventory} from './food_inventory.mjs?v=20261219-equipos-reloj2';
 import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs?v=locales-1';
-import {softBox,cobbles,meadow,fluffyTree,bush,scatter,settle,paintedSky} from './film-look.mjs?v=1';
+import {ROUND_FONT,softBox,cobbles,meadow,fluffyTree,bush,scatter,settle,paintedSky} from './film-look.mjs?v=1';
 import {streetArchitecture,streetCar} from './street-art.mjs?v=pelicula-1';
-import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=cocina-1';
+import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=pelicula-1';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
 import {createClassmates} from './classmates.mjs?v=pelicula-1';
@@ -80,8 +80,6 @@ const mats = {
   wood: material('#a5623c',{roughness:.6}), warm: new THREE.MeshStandardMaterial({color:'#fff0bf',emissive:'#e1ae55',emissiveIntensity:.4})
 };
 const pave = material('#ffffff', {...cobbles([2.5,95]),bumpScale:.8});
-const plasterMap = texture('assets/tienda-revoque-v1.png');
-const timberMap = texture('assets/tienda-madera-v1.png');
 const architecture = streetArchitecture(scene);
 function box(x,y,z,sx,sy,sz,mat) { const mesh=new THREE.Mesh(softBox(sx,sy,sz),mat);mesh.position.set(x,y,z);scene.add(mesh);return mesh; }
 function cylinder(x,y,z,r1,r2,height,mat) {const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,height,16),mat);mesh.position.set(x,y,z);scene.add(mesh);return mesh;}
@@ -371,7 +369,7 @@ const clerkLooks={
 function makeInterior(shop){
   const kind=shop.kind||shop.place,isPrintShop=!!shop.kind,isKitchen=shop.place==='bakery';
   scene=new THREE.Scene();scene.background=streetScene.background.clone();
-  const fittings=interiorFittings({place:shop.place,scene,box,cylinder,wood:timberMap,plaster:plasterMap});
+  const fittings=interiorFittings({place:shop.place,scene});
   const {shelf,darkwood,paint:trim}=fittings;
   fittings.room();
   const structureEnd=scene.children.length;
@@ -387,16 +385,24 @@ function makeInterior(shop){
   box(0,4.04,-6,1.48,1.92,.2,trim);
   const doorway=new THREE.Group();doorway.position.set(0,0,-6);doorway.userData.keep=true;scene.add(doorway);shop.interiorDoor=createShopDoor(doorway);
   const contentsStart=scene.children.length;
-  if(isKitchen)kitchenFixtures({scene,box,cylinder,wood:timberMap,plaster:plasterMap});
+  if(isKitchen)kitchenFixtures({scene,box,cylinder});
   else{
     fittings.counter();
     fittings.runner();
     fittings.decoration();
   }
   fittings.lights();
-  const packageMaterials={harina:material('#eee1c4'),azucar:material('#dce8d6'),manteca:material('#e6ba68'),cookie:material('#b87546'),metal:material('#a7b5b1',{metalness:.45,roughness:.35}),paper:material('#f3e6cd'),dark:material('#4e4031'),biscuit:material('#d5a05d')};
+  const packageMaterials={harina:material('#fff0cf'),azucar:material('#8fd0f0'),manteca:material('#ffd35c',{roughness:.55}),cookie:material('#ff9d6e'),metal:material('#dfe8ee',{roughness:.35}),paper:material('#fffaf0'),dark:material('#6b4a55'),biscuit:material('#e8a659'),ribbon:material('#ff6f61')};
   const labels={};
-  function labelTexture(text){if(labels[text])return labels[text];const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#fbf2d7';g.fillRect(0,0,256,128);g.strokeStyle='#bb9a66';g.lineWidth=5;g.strokeRect(5,5,246,118);g.fillStyle='#2d4c38';g.font='bold 27px system-ui';g.textAlign='center';const lines=text.split('|');g.fillText(lines[0],128,lines.length>1?53:78);if(lines[1]){g.font='20px system-ui';g.fillText(lines[1],128,91);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;labels[text]=t;return t;}
+  function labelTexture(text){
+    if(labels[text])return labels[text];
+    const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),lines=text.split('|');
+    const tone=text.startsWith('HARINA')?'#e8574a':text.startsWith('AZ')?'#2f86c8':text.startsWith('MANTECA')?'#e08a1e':'#c4552f';
+    g.fillStyle='#fffdf5';g.beginPath();g.roundRect(3,3,250,122,30);g.fill();g.strokeStyle=tone;g.lineWidth=9;g.stroke();
+    g.fillStyle=tone;g.textAlign='center';g.font=`900 44px ${ROUND_FONT}`;g.fillText(lines[0],128,lines.length>1?62:80,222);
+    if(lines[1]){g.fillStyle='#5a3a45';g.font=`800 25px ${ROUND_FONT}`;g.fillText(lines[1],128,98,222);}
+    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;labels[text]=t;return t;
+  }
   fittings.plaque(isPrintShop?({printers:['IMPRESORAS 3D','A1 mini · A1 · A2L','Compará el volumen'],filaments:['FILAMENTOS','PLA · PETG · colores','Elegí tu material'],workshop:['MI TALLER 3D','Diseñá · imprimí · aprendé','Costos y mantenimiento'],accessories:['ACCESORIOS 3D','Argollas · imanes · AMS','Prepará tu producto']})[shop.place]:({equipment:['EQUIPOS','Hornos · batidoras','Todo para tu cocina'],market:['ALMACÉN','Harina · azúcar · manteca','Ingredientes para elegir'],bakery:['MI COCINA','Pesá · mezclá · horneá','Prepará tu próxima tanda'],shop:['GALLETITAS','Hechas en casa','Elegí tu precio']})[kind]);
   function packageOnShelf(sx,y,z,text,mat){
     const isButter=text.startsWith('MANTECA'),isCookie=text.startsWith('GALLETITAS');
@@ -406,12 +412,12 @@ function makeInterior(shop){
       box(sx*3.88,y+.23,z,.31,.43,.43,mat);box(sx*3.87,y+.46,z,.32,.025,.44,packageMaterials.paper);
       for(let k=-1;k<=1;k++){const cookie=cylinder(sx*3.69,y+.19,z+k*.11,.052,.052,.018,packageMaterials.biscuit);cookie.rotation.z=Math.PI/2;}
     }else{
-      const profile=[[.12,0],[.19,.045],[.185,.32],[.15,.39],[.16,.44],[.09,.46]].map(([radius,height])=>new THREE.Vector2(radius,height));
-      const bag=new THREE.Mesh(new THREE.LatheGeometry(profile,14),mat);bag.position.set(sx*3.88,y+.005,z);bag.scale.z=1.22;scene.add(bag);
-      const seam=box(sx*3.88,y+.465,z,.22,.025,.31,packageMaterials.paper);seam.rotation.z=.03;
+      const profile=[[.15,0],[.205,.03],[.225,.12],[.215,.24],[.165,.34],[.085,.375],[.075,.395],[.13,.455],[.10,.475],[0,.46]].map(([radius,height])=>new THREE.Vector2(radius,height));
+      const bag=new THREE.Mesh(new THREE.LatheGeometry(profile,18),mat);bag.position.set(sx*3.88,y+.005,z);bag.scale.z=1.22;scene.add(bag);
+      const ribbon=new THREE.Mesh(new THREE.TorusGeometry(.085,.022,7,18).rotateX(Math.PI/2),packageMaterials.ribbon);ribbon.position.set(sx*3.88,y+.385,z);ribbon.scale.z=1.22;scene.add(ribbon);
     }
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(.30,.15),new THREE.MeshBasicMaterial({map:labelTexture(text)}));
-    face.position.set(sx*3.68,y+(isButter?.15:.32),z);face.rotation.y=sx<0?Math.PI/2:-Math.PI/2;scene.add(face);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.36,.18),new THREE.MeshBasicMaterial({map:labelTexture(text),transparent:true,alphaTest:.5}));
+    face.position.set(sx*(isButter||isCookie?3.70:3.645),y+(isButter?.15:isCookie?.33:.17),z);face.rotation.y=sx<0?Math.PI/2:-Math.PI/2;scene.add(face);
   }
   // Los muebles son permanentes; cada paquete se crea oculto hasta recibir el inventario real.
   const foodStock=(!isPrintShop&&['shop','bakery'].includes(kind))?new THREE.Group():null;
@@ -420,7 +426,7 @@ function makeInterior(shop){
     const group=new THREE.Group();group.position.set(x,y,z);group.userData.stockIndex=index;group.visible=false;
     const body=new THREE.Mesh(new THREE.BoxGeometry(.29,.42,.33),packageMaterials.cookie);body.position.y=.22;group.add(body);
     const top=new THREE.Mesh(new THREE.BoxGeometry(.30,.025,.34),packageMaterials.paper);top.position.y=.44;group.add(top);
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.13),new THREE.MeshBasicMaterial({map:labelTexture('GALLETITAS|CASERAS'),side:THREE.DoubleSide}));face.position.set(0,.24,-.171);group.add(face);foodStock.add(group);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.13),new THREE.MeshBasicMaterial({map:labelTexture('GALLETITAS|CASERAS'),transparent:true,side:THREE.DoubleSide}));face.position.set(0,.24,-.171);group.add(face);foodStock.add(group);
   }
   function addIngredientPacket(sx,y,z,index,id,text,mat){
     const start=scene.children.length;packageOnShelf(sx,y+.055,z,text,mat);
@@ -493,7 +499,7 @@ function makeInterior(shop){
     for(let i=0;i<5;i++){
       const x=-2.15+i*.38,mat=[packageMaterials.harina,packageMaterials.azucar,packageMaterials.manteca][i%3];
       box(x,1.42,4.82,.29,.44,.28,mat);box(x,1.66,4.82,.29,.025,.28,packageMaterials.paper);
-      const label=new THREE.Mesh(new THREE.PlaneGeometry(.23,.11),new THREE.MeshBasicMaterial({map:labelTexture(['HARINA','AZÚCAR','MANTECA'][i%3])}));label.position.set(x,1.43,4.67);label.rotation.y=Math.PI;scene.add(label);
+      const label=new THREE.Mesh(new THREE.PlaneGeometry(.23,.11),new THREE.MeshBasicMaterial({map:labelTexture(['HARINA','AZÚCAR','MANTECA'][i%3]),transparent:true}));label.position.set(x,1.43,4.67);label.rotation.y=Math.PI;scene.add(label);
     }
     for(const x of [1.55,2.35]){box(x,1.31,4.8,.65,.2,.45,darkwood);for(let k=-1;k<=1;k++)box(x+k*.18,1.45,4.8,.14,.17,.17,packageMaterials.manteca);}
   }else if(isKitchen){
@@ -544,8 +550,8 @@ function makeInterior(shop){
   }
   }else{
     // Bobinas y máquinas con volumen real para los nuevos locales del barrio.
-    const ink=['#bd5955','#e9dcbe','#568bb4','#4eaa89','#dcb657','#536773'].map(c=>material(c,{roughness:.64}));
-    const frameMat=material('#343f40',{metalness:.35,roughness:.45}),rail=material('#b5c3bd',{metalness:.5,roughness:.3});
+    const ink=['#ff6f61','#fff0cf','#4fa3e8','#3fbf95','#ffc93f','#8d7be0'].map(c=>material(c,{roughness:.64}));
+    const frameMat=material('#4b4a68',{roughness:.45}),rail=material('#e4e9f2',{roughness:.35});
     const filamentBody=new THREE.CylinderGeometry(.235,.235,.26,24).rotateX(Math.PI/2);
     const spoolRim=new THREE.TorusGeometry(.257,.025,8,24);
     const spoolCore=new THREE.MeshStandardMaterial({color:'#af8c61',side:THREE.DoubleSide,roughness:.82});
@@ -1029,7 +1035,7 @@ function setClerk(shop,visible,walking=null){
   const [stationX,stationZ]=shop.place==='bakery'?kitchenStaffRoute[0]:[0,6];
   const x=walking?.x??stationX,z=walking?.z??stationZ;
   const person=shop.clerk;
-  person.group.visible=visible;person.group.position.set(x,0,z);person.group.rotation.y=walking?.angle??Math.PI;
+  person.group.visible=visible;person.group.position.set(x,shop.place==='bakery'?0:.24*THREE.MathUtils.smoothstep(z,5.2,5.7),z);person.group.rotation.y=walking?.angle??Math.PI;
   if(visible){
     const attention=!walking&&currentShop===shop&&position.z<z&&position.z>-.5
       ?THREE.MathUtils.clamp(Math.atan2(x-position.x,z-position.z),-.36,.36):0;

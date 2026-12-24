@@ -223,7 +223,7 @@ function sculpt(look){
 
     const profile=[[.74,.135,.105],[.79,.172*build.w,.128+build.belly],[.90,.176*build.w,.136+build.belly],[1.02,.172*build.w,.132+build.belly*.5],[1.13,.176*build.w,.120],[1.20,.150,.104],[1.25,.095,.082],[1.28,.068,.066]];
     const depth=(x,y)=>sample(profile,y,2)*Math.sqrt(Math.max(0,1-(x/sample(profile,y,1))**2));
-    const hips=new Sculpture().add(oval(.165*build.w,.115,.125+build.belly*.6),outerwear==='dress'&&!apron?cloth:denim,0,.76,0);named(hips,'hips',pelvis,onHips);
+    const hips=new Sculpture().add(oval(.165*build.w,.092,.112+build.belly*.6),outerwear==='dress'&&!apron?cloth:denim,0,.76,0);named(hips,'hips',pelvis,onHips);
     const torso=new Sculpture().add(turned(profile,18,26),cloth);
     torso.add(new THREE.TorusGeometry(1,.13,8,28).rotateX(Math.PI/2).scale(.165*build.w,.13,.125+build.belly),clothDark,0,.785,0);
     named(torso,'torso',chest,onChest);
