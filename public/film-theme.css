@@ -55,3 +55,9 @@ body .world .gesture-menu button:hover{background:#ffe9c4}
 body .world .room-bar{background:var(--film-cream);color:var(--film-ink);border:0;box-shadow:0 4px 0 #f1dfc3}
 body .world .room-bar :is(b,small){color:var(--film-ink)}
 body .world .room-bar button{background:var(--film-sun);color:var(--film-ink);border:3px solid #fff;border-radius:18px;font-weight:900;box-shadow:0 4px 0 #dd9a1c}
+/* Globo de quien te habla, sobre su cabeza. */
+.speech{position:absolute;z-index:6;margin:0;max-width:min(320px,calc(100vw - 24px));width:max-content;padding:12px 18px;background:var(--film-cream);color:var(--film-ink);border:4px solid #fff;border-radius:24px;font-size:18px;font-weight:900;line-height:1.25;text-align:center;box-shadow:0 5px 0 #e5cfa8,0 14px 30px #4a356055;transform:translate(-50%,-100%);pointer-events:none}
+.speech[hidden]{display:none}
+.speech::after{content:'';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);border:11px solid transparent;border-bottom:0;border-top-color:var(--film-cream)}
+.world:has(.room:not([hidden])) .speech{display:none}
+@media(max-width:800px){.speech{font-size:16px;padding:10px 14px}}
