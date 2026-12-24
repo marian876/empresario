@@ -1,0 +1,37 @@
+/* Interfaz del barrio con aire de película animada: burbujas claras, letras redondas y botones que se aprietan. */
+.world{--film-ink:#4a3560;--film-cream:#fffaf0;--film-sun:#ffc83d;--film-coral:#ff7a59;--film-teal:#16b3a6;
+  font-family:'Baloo 2','Fredoka','SF Pro Rounded',ui-rounded,'Arial Rounded MT Bold','Nunito',system-ui,sans-serif}
+.world :is(button,b,span,small,summary){font-family:inherit}
+/* Luz de proyector: centro tibio y bordes apenas más profundos, sin costo para la vista 3D. */
+.world::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at 62% 18%,#ffe9b03d,#ffe9b000 46%),radial-gradient(ellipse at 50% 46%,#3b1f5a00 58%,#3b1f5a52 100%)}
+.world>:not(canvas):not(.onboarding):not(.room){z-index:2}
+body .world .top{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:16px 20px;gap:10px;height:auto;z-index:4}
+body .world .top .brand{color:var(--film-cream);font-size:22px;font-weight:900;letter-spacing:.01em;text-shadow:0 2px 0 #4a3560,0 0 6px #4a3560b0,0 4px 14px #4a356099}
+body .world .top .brand small{color:#fff3cf;font-size:12px;font-weight:700;letter-spacing:0;text-shadow:0 1px 3px #4a3560}
+body .world .top .money{background:var(--film-cream);color:#8a7398;border:3px solid #fff;border-radius:20px;padding:6px 15px 5px;font-size:10px;font-weight:800;letter-spacing:.03em;box-shadow:0 4px 0 #e5cfa8,0 10px 20px #4a35603d}
+body .world .top .money b{color:var(--film-ink);font-size:17px;font-weight:900}
+body .world .top .player{border:0;padding:0;margin:0}
+body .world .top .player>summary{background:var(--film-sun);color:var(--film-ink);border:3px solid #fff;border-radius:20px;padding:10px 15px;font-weight:900;box-shadow:0 4px 0 #dd9a1c,0 10px 20px #4a35603d}
+body .world :is(.worksheet-open,.help-toggle,.exit-interior,.cart-dock,.prompt button,.intro-invitation button){border:3px solid #fff;border-radius:20px;font-weight:900;color:var(--film-ink);transition:transform .12s,box-shadow .12s}
+body .world :is(.worksheet-open,.help-toggle){width:56px;height:56px}
+body .world .worksheet-open{background:var(--film-sun);bottom:92px;box-shadow:0 5px 0 #dd9a1c,0 12px 22px #4a356045}
+body .world .help-toggle{background:#7fd6f5;box-shadow:0 5px 0 #3fa3c9,0 12px 22px #4a356045}
+body .world :is(.exit-interior,.cart-dock){background:var(--film-cream);box-shadow:0 5px 0 #e5cfa8,0 12px 22px #4a356045}
+body .world .cart-dock{width:auto}
+body .world .prompt{background:var(--film-cream);color:var(--film-ink);border:4px solid #fff;border-radius:26px;font-weight:900;box-shadow:0 6px 0 #e5cfa8,0 18px 36px #4a356055;backdrop-filter:none}
+body .world .prompt button{background:linear-gradient(#ff9470,#ff7050);color:#fff;box-shadow:0 5px 0 #cf4b30;text-shadow:0 1px 2px #9c321c66}
+body .world .prompt button kbd{background:#ffffff40;color:#fff}
+body .world :is(.worksheet-open,.help-toggle,.exit-interior,.cart-dock,.prompt button):hover{transform:translateY(-2px)}
+body .world :is(.worksheet-open,.help-toggle,.exit-interior,.cart-dock,.prompt button):active{transform:translateY(4px);box-shadow:0 1px 0 #4a356044}
+body .world .reticle{color:#fff;opacity:.55}
+body .world .touch button{background:var(--film-cream);color:var(--film-ink);border:3px solid #fff;border-radius:17px;box-shadow:0 4px 0 #e5cfa8,0 8px 16px #4a35603d;font-weight:900}
+@media(max-width:800px){
+  body .world .top{padding:8px;gap:6px}
+  body .world .top .brand{font-size:15px}
+  body .world .top .brand small{display:none}
+  body .world .top .money{padding:4px 9px 3px;border-width:2px;border-radius:14px;font-size:8px}
+  body .world .top .money b{font-size:13px}
+  body .world .top .player>summary{padding:6px 10px;border-width:2px;border-radius:14px}
+  body .world .left-dock{top:142px}
+}
