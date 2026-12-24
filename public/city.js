@@ -5,7 +5,7 @@ import {applyFoodInventory,projectFoodInventory} from './food_inventory.mjs?v=20
 import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs?v=locales-1';
 import {ROUND_FONT,softBox,cobbles,meadow,fluffyTree,bush,scatter,settle,paintedSky} from './film-look.mjs?v=1';
 import {streetArchitecture,streetCar} from './street-art.mjs?v=pelicula-1';
-import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=pelicula-1';
+import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=pelicula-2';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
 import {createClassmates,GESTURE_ICONS} from './classmates.mjs?v=pelicula-2';
@@ -351,7 +351,7 @@ function foodSign(place){
     return inventory;
   }
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:true}));
-  sprite.position.set(2.5,1.95,4.55);
+  sprite.position.set(2.5,2.16,4.55);
   sprite.scale.set(1.5,.47,1);
   return sprite;
 }
@@ -422,11 +422,11 @@ function makeInterior(shop){
   // Los muebles son permanentes; cada paquete se crea oculto hasta recibir el inventario real.
   const foodStock=(!isPrintShop&&['shop','bakery'].includes(kind))?new THREE.Group():null;
   if(foodStock){foodStock.name=kind==='shop'?'shop-food-inventory':'kitchen-food-inventory';scene.add(foodStock);foodStock.add(foodSign(kind));}
-  function addStockPacket(x,y,z,index){
-    const group=new THREE.Group();group.position.set(x,y,z);group.userData.stockIndex=index;group.visible=false;
+  function addStockPacket(x,y,z,index,turn=0){
+    const group=new THREE.Group();group.position.set(x,y,z);group.rotation.y=turn;group.userData.stockIndex=index;group.visible=false;
     const body=new THREE.Mesh(new THREE.BoxGeometry(.29,.42,.33),packageMaterials.cookie);body.position.y=.22;group.add(body);
     const top=new THREE.Mesh(new THREE.BoxGeometry(.30,.025,.34),packageMaterials.paper);top.position.y=.44;group.add(top);
-    const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.13),new THREE.MeshBasicMaterial({map:labelTexture('GALLETITAS|CASERAS'),transparent:true,side:THREE.DoubleSide}));face.position.set(0,.24,-.171);group.add(face);foodStock.add(group);
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(.24,.13),new THREE.MeshBasicMaterial({map:labelTexture('GALLETITAS|CASERAS'),transparent:true}));face.position.set(0,.24,-.171);face.rotation.y=Math.PI;group.add(face);foodStock.add(group);
   }
   function addIngredientPacket(sx,y,z,index,id,text,mat){
     const start=scene.children.length;packageOnShelf(sx,y+.055,z,text,mat);
@@ -485,9 +485,10 @@ function makeInterior(shop){
   }
   if(kind==='shop'){
     let index=0;
-    for(const sx of [-1,1])for(const dx of [-.54,-.18,.18,.54])addStockPacket(sx*3+dx,1.05,-4.75,index++);
-    for(const sx of [-1,1])for(let row=0;row<4;row++)for(let k=0;k<10;k++)addStockPacket(sx*3.88,.70+row*.85,-2.6+k*.9,index++);
-    for(let k=-4;k<=4;k++)addStockPacket(k*.24,1.28,4.78,index++);
+    for(const sx of [-1,1])for(const dx of [-.54,-.18,.18,.54])addStockPacket(sx*3+dx,1.05,-4.75,index++,Math.PI);
+    for(const sx of [-1,1])for(let row=0;row<4;row++)for(let k=0;k<10;k++)addStockPacket(sx*3.88,.70+row*.85,-2.6+k*.9,index++,sx*.75);
+    // La vitrina se abre en el medio para que se vea a quien atiende.
+    for(let k=0;k<9;k++)addStockPacket((k%2?-1:1)*(.70+Math.floor(k/2)*.31),1.28,4.78,index++);
   }else if(kind==='bakery'){
     const items=[['harina_basica','HARINA|BÁSICA','harina'],['harina_selecta','HARINA|SELECCIONADA','harina'],['azucar_basica','AZÚCAR|BÁSICA','azucar'],['azucar_selecta','AZÚCAR|SELECCIONADA','azucar'],['manteca_basica','MANTECA|BÁSICA','manteca'],['manteca_selecta','MANTECA|SELECCIONADA','manteca'],['Ingredientes','INGREDIENTES|ANTERIORES','harina']];
     items.forEach(([id,text,mat],row)=>{const side=row<4?-1:1;for(let k=0;k<10;k++)addIngredientPacket(side,.55+(row%4)*.54,-2.79+k*.64,k,id,text,packageMaterials[mat]);});
@@ -545,13 +546,15 @@ function makeInterior(shop){
       for(const dx of [-.22,.22])box(x+.46+dx,y+.146,z+1.37,.10,.05,.12,mats.dark);
     });
   }else{
-    box(0,1.23,4.78,2.5,.1,.7,darkwood);
-    box(0,1.49,4.78,2.4,.44,.6,shopWindowGlass);box(0,1.735,4.78,2.5,.05,.66,shelf);
+    for(const sx of [-1,1]){
+      box(sx*1.32,1.23,4.78,1.66,.1,.7,darkwood);
+      box(sx*1.32,1.51,4.78,1.58,.48,.6,shopWindowGlass);box(sx*1.32,1.775,4.78,1.66,.05,.66,shelf);
+    }
   }
   }else{
     // Bobinas y máquinas con volumen real para los nuevos locales del barrio.
     const ink=['#ff6f61','#fff0cf','#4fa3e8','#3fbf95','#ffc93f','#8d7be0'].map(c=>material(c,{roughness:.64}));
-    const frameMat=material('#4b4a68',{roughness:.45}),rail=material('#e4e9f2',{roughness:.35});
+    const frameMat=material('#7470a6',{roughness:.45}),rail=material('#e4e9f2',{roughness:.35});
     const filamentBody=new THREE.CylinderGeometry(.235,.235,.26,24).rotateX(Math.PI/2);
     const spoolRim=new THREE.TorusGeometry(.257,.025,8,24);
     const spoolCore=new THREE.MeshStandardMaterial({color:'#af8c61',side:THREE.DoubleSide,roughness:.82});
@@ -566,10 +569,10 @@ function makeInterior(shop){
     }
     function accessoryDisplay(x,y,z,variant=0,scale=1){
       const g=new THREE.Group();g.position.set(x,y,z);g.scale.setScalar(scale);scene.add(g);
-      const brass=material('#d7b86d',{metalness:.75,roughness:.28}),silver=material('#c8d2ce',{metalness:.75,roughness:.25});
+      const brass=material('#ffcb4d',{metalness:.1,roughness:.3}),silver=material('#e3edf5',{metalness:.1,roughness:.28});
       const makeRing=(radius,tube,mat,px=0,py=0)=>{const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,10,28),mat);ring.position.set(px,py,0);g.add(ring);};
       if(variant%4===0){makeRing(.16,.025,silver);makeRing(.055,.014,silver,.16,-.12);}
-      else if(variant%4===1){const magnet=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.055,24),silver);magnet.rotation.x=Math.PI/2;g.add(magnet);const center=new THREE.Mesh(new THREE.CircleGeometry(.10,24),material('#8a9da0',{metalness:.45}));center.position.z=.031;g.add(center);}
+      else if(variant%4===1){const magnet=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,.055,24),silver);magnet.rotation.x=Math.PI/2;g.add(magnet);const center=new THREE.Mesh(new THREE.CircleGeometry(.10,24),material('#ff6f61',{roughness:.4}));center.position.z=.031;g.add(center);}
       else if(variant%4===2){const clip=new THREE.Mesh(new THREE.TorusGeometry(.13,.022,10,28),brass);clip.scale.set(.68,1.3,1);g.add(clip);const gate=new THREE.Mesh(new THREE.BoxGeometry(.025,.22,.025),silver);gate.position.set(.082,0,0);g.add(gate);}
       else{for(let i=0;i<3;i++)makeRing(.055,.013,silver,0,i*.1-.1);makeRing(.1,.02,brass,0,.23);}
       return g;

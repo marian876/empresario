@@ -142,7 +142,7 @@ export function interiorFittings({place, scene}) {
         for (let row=0; row<4; row++) {
             const y=.65+row*.85;
             box(side*4.01,y,1.4,1.14,.12,9.16,shelf,.05).receiveShadow = true;
-            for (const z of [-2.98,.9,4.75]) box(side*4.36,y-.14,z,.34,.16,.09,cream);
+            for (const z of [-2.98,.9,4.75]) box(side*4.18,y-.11,z,.74,.12,.09,shelf);
         }
         // Cornisa con volado de colores, por encima de la última fila.
         box(side*4.28,4.30,1.4,1.16,.16,9.45,shelf,.07);
