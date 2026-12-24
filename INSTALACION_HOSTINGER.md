@@ -136,7 +136,7 @@ Al actualizar archivos de una instalación existente, conservá su `config/datab
 
 Para que el docente pueda desactivar «Reiniciar panadería» en una base MySQL ya existente, importá una vez `database/008_reiniciar_panaderia.sql`. Sin ese paso el juego funciona igual y el reinicio queda activo.
 
-Para que los alumnos de un curso se vean en la ciudad y hagan fila en las tiendas, importá una vez `database/009_ciudad_compartida.sql`. Sin ese paso cada alumno juega como antes, sin ver a sus compañeros.
+Para que los alumnos de un curso se vean en la ciudad y hagan fila en las tiendas, importá una vez `database/009_ciudad_compartida.sql`. Sin ese paso cada alumno juega como antes, sin ver a sus compañeros. El docente puede apagar la ciudad compartida de su curso en **Niveles y panadería**.
 
 ## Consulta de modelos MakerWorld
 

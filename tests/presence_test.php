@@ -46,5 +46,9 @@ $t+=1000;for($i=0;$i<14;$i++)$go($i,$t);
 $turns=0;for($i=0;$i<14;$i++)$turns+=$go($i,$t+1+$i/100,'equipment')['queue']['status']==='turn'?1:0;
 check($turns===3,'Con 14 alumnos conectados atienden 3 cajas.');
 foreach([['place'=>'banco'],['place'=>'street','queue'=>'bakery']] as $bad)try{$p->update($ids[0],$class,'A',$bad,$t);check(false,'Aceptó un lugar inválido.');}catch(DomainException $e){}
+check($p->shared($class),'Un curso sin configurar comparte la ciudad.');
+$games->saveClassSettings($class,false,false,true,false);check(!$p->shared($class)&&$p->shared($other),'El docente la apaga solo para su curso.');
+check($games->classSettings($class)['reset_enabled']&&!$games->classSettings($class)['shared_city'],'Las opciones del curso son independientes.');
+$games->saveClassSettings($class,false,false,true,true);check($p->shared($class),'Y la puede volver a encender.');
 $p->leave($ids[0]);check(count($go(1,$t+3)['classmates'])===12,'Al salir desaparece.');
 echo "Compañeros en la ciudad y fila en las tiendas: correcto\n";

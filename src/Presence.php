@@ -21,11 +21,14 @@ final class Presence
     public const QUEUES=['equipment','market','printers','filaments','accessories'];
     public const PLACES=['street','equipment','market','bakery','shop','printers','filaments','workshop','accessories'];
     private PDO $db;
+    private PDO $games;
+    private string $settings;
     private string $table;
 
     public function __construct(?string $path=null)
     {
         [$this->db,$driver]=Database::connect($path);
+        $this->games=$this->db;$this->settings=$driver==='mysql'?'bt_class_settings':'class_settings';
         $this->table=$driver==='mysql'?'bt_presence':'presence';
         if($driver==='sqlite'){
             // Archivo propio: las posiciones cambian todo el tiempo y no deben frenar el guardado de partidas.
@@ -34,6 +37,13 @@ final class Presence
             $this->db->exec('PRAGMA synchronous=OFF');
             $this->db->exec('CREATE TABLE IF NOT EXISTS presence(student_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL,name TEXT NOT NULL,place TEXT NOT NULL,x REAL NOT NULL,z REAL NOT NULL,yaw REAL NOT NULL,seen_at REAL NOT NULL,queue_place TEXT,queue_at REAL,turn_at REAL)');
         }
+    }
+
+    /** El docente decide si su curso comparte la ciudad; mientras no elija, la comparte. */
+    public function shared(int $class): bool
+    {
+        $q=$this->games->prepare("SELECT shared_city FROM {$this->settings} WHERE classroom_id=?");$q->execute([$class]);
+        $value=$q->fetchColumn();return $value===false||(bool)$value;
     }
 
     /** «Benítez, Sofía Belén» se muestra como «Sofía B.» sobre el personaje. */

@@ -1,5 +1,7 @@
 -- Compañeros visibles en la ciudad y fila en las tiendas. No modifica cuentas ni partidas.
--- Guarda solo la última posición de cada alumno conectado.
+-- Se importa una sola vez. Guarda solo la última posición de cada alumno conectado.
+-- El docente decide si su curso comparte la ciudad; por defecto, sí.
+ALTER TABLE bt_class_settings ADD COLUMN shared_city TINYINT(1) NOT NULL DEFAULT 1;
 CREATE TABLE IF NOT EXISTS bt_presence (
     student_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
     classroom_id BIGINT UNSIGNED NOT NULL,

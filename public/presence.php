@@ -16,6 +16,8 @@ try{
     // Si varios alumnos la crean a la vez en una base local, se intenta de nuevo.
     try{$presence=new Presence();}catch(PDOException $e){usleep(200000);$presence=new Presence();}
     if(isset($_POST['leave'])){$presence->leave($student);$reply(['queue'=>null,'classmates'=>[]]);}
+    // Curso sin ciudad compartida: cada alumno juega por su cuenta, sin compañeros ni fila.
+    if(!$presence->shared($class))$reply(['queue'=>null,'classmates'=>[],'unavailable'=>true]);
     $reply($presence->update($student,$class,$name,$_POST));
 }catch(DomainException $e){$reply(['error'=>$e->getMessage()],422);}
 catch(Throwable $e){
