@@ -37,16 +37,16 @@ final class ProductionPlanning
         $costs=array_column($rows,'cost');$power=$ovens[$oven]['energy']+$methods[$method]['electricity'];$packaging=GameConfig::PACKAGING_PER_BATCH;$cleaning=GameConfig::CLEANING_PER_BATCH;$energy=$power+$packaging+$cleaning;
         $asset=['amount'=>$ovens[$oven]['price']];foreach($state['assets']??[] as $owned)if(($owned['asset']??'')===$ovens[$oven]['name']){$asset=$owned;break;}
         $depreciation=OvenDepreciation::quote($asset);
-        // Se proyectan los utensilios necesarios o seleccionados, más todos los ya comprados.
-        // El juego reparte la capacidad del equipamiento disponible entre las tandas.
+        // La depreciación se mide por uso: solo se cargan los equipos con los que se prepara esta tanda.
+        // Los comprados que no se usan conservan su valor y no encarecen las galletitas.
         $equipmentDepreciation=[];$equipmentAssets=[];
         foreach(GameConfig::equipment() as $key=>$item){
             $owned=null;foreach($state['assets']??[] as $candidate)if(($candidate['asset']??'')===$item['name']){$owned=$candidate;break;}
-            $included=$owned!==null || $item['required'] || $key===$methods[$method]['equipment'] || !empty($tools[$key]);
+            $included=$item['required'] || $key===$methods[$method]['equipment'] || !empty($tools[$key]);
             $quote=OvenDepreciation::quote($owned??['amount'=>$item['price']],$item['life_batches']);
             if(!$included)$quote['amount']=0;
             $equipmentDepreciation[$key]=$quote+['name'=>$item['name'],'included'=>$included,'owned'=>$owned!==null];
-            if($owned!==null)$equipmentAssets[$item['name']]=$quote['life'];
+            if($included&&$owned!==null)$equipmentAssets[$item['name']]=$quote['life'];
         }
         $equipmentAmounts=array_column($equipmentDepreciation,'amount');
         $signature=hash('sha256',json_encode([$recipe,$choices,$oven,$costs,$energy,$depreciation['base'],$depreciation['life'],$equipmentAmounts,$staff,$productionLabor,$salesLabor,$openings,$method,$tools],JSON_THROW_ON_ERROR));
