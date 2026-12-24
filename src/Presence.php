@@ -20,22 +20,27 @@ final class Presence
     public const STUDENTS_PER_TILL=6;
     public const QUEUES=['equipment','market','printers','filaments','accessories'];
     public const PLACES=['street','equipment','market','bakery','shop','printers','filaments','workshop','accessories'];
+    /** Acciones que se muestran a los compañeros; duran un momento. */
+    public const GESTURES=['wave','clap','cheer','dance'];
+    public const GESTURE_SECONDS=4;
     private PDO $db;
     private PDO $games;
     private string $settings;
     private string $table;
+    private string $gestures;
 
     public function __construct(?string $path=null)
     {
         [$this->db,$driver]=Database::connect($path);
         $this->games=$this->db;$this->settings=$driver==='mysql'?'bt_class_settings':'class_settings';
-        $this->table=$driver==='mysql'?'bt_presence':'presence';
+        $this->table=$driver==='mysql'?'bt_presence':'presence';$this->gestures=$driver==='mysql'?'bt_gestures':'gestures';
         if($driver==='sqlite'){
             // Archivo propio: las posiciones cambian todo el tiempo y no deben frenar el guardado de partidas.
             $main=(string)$this->db->query('PRAGMA database_list')->fetch(PDO::FETCH_ASSOC)['file'];
             [$this->db]=Database::connect(preg_replace('/\.sqlite$/','',$main).'-presencia.sqlite');
             $this->db->exec('PRAGMA synchronous=OFF');
-            $this->db->exec('CREATE TABLE IF NOT EXISTS presence(student_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL,name TEXT NOT NULL,place TEXT NOT NULL,x REAL NOT NULL,z REAL NOT NULL,yaw REAL NOT NULL,seen_at REAL NOT NULL,queue_place TEXT,queue_at REAL,turn_at REAL)');
+            $this->db->exec('CREATE TABLE IF NOT EXISTS presence(student_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL,name TEXT NOT NULL,place TEXT NOT NULL,x REAL NOT NULL,z REAL NOT NULL,yaw REAL NOT NULL,seen_at REAL NOT NULL,queue_place TEXT,queue_at REAL,turn_at REAL);
+                CREATE TABLE IF NOT EXISTS gestures(student_id INTEGER PRIMARY KEY,classroom_id INTEGER NOT NULL,name TEXT NOT NULL,made_at REAL NOT NULL)');
         }
     }
 
@@ -107,10 +112,26 @@ final class Presence
         else try{$this->db->prepare("INSERT INTO {$this->table}(classroom_id,name,place,x,z,yaw,seen_at,queue_place,queue_at,turn_at,student_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)")->execute($row);}
         catch(\PDOException $e){if($e->getCode()!=='23000')throw $e;$this->db->prepare($update)->execute($row);}
 
+        $gestures=$this->shareGesture($student,$class,(string)($input['gesture']??''),$now);
         return ['queue'=>$queue,'classmates'=>array_values(array_map(static fn(array $o):array=>[
             'id'=>(int)$o['student_id'],'name'=>self::shortName((string)$o['name']),'place'=>$o['place'],
             'x'=>(float)$o['x'],'z'=>(float)$o['z'],'yaw'=>(float)$o['yaw'],
-        ],$others))];
+        ]+(isset($gestures[(int)$o['student_id']])?['gesture'=>$gestures[(int)$o['student_id']]]:[]),$others))];
+    }
+
+    /** Anota la acción propia y devuelve las recientes del curso. Sin la migración 010 no se comparten. */
+    private function shareGesture(int $student,int $class,string $name,float $now): array
+    {
+        try{
+            if(in_array($name,self::GESTURES,true)){
+                $this->db->prepare("DELETE FROM {$this->gestures} WHERE student_id=?")->execute([$student]);
+                $this->db->prepare("INSERT INTO {$this->gestures}(student_id,classroom_id,name,made_at) VALUES(?,?,?,?)")->execute([$student,$class,$name,$now]);
+            }
+            $q=$this->db->prepare("SELECT student_id,name,made_at FROM {$this->gestures} WHERE classroom_id=? AND made_at>? AND student_id<>?");
+            $q->execute([$class,$now-self::GESTURE_SECONDS,$student]);
+            $recent=[];foreach($q->fetchAll(PDO::FETCH_ASSOC) as $row)$recent[(int)$row['student_id']]=['name'=>$row['name'],'at'=>(float)$row['made_at']];
+            return $recent;
+        }catch(\PDOException $e){return [];}
     }
 
     public function leave(int $student): void

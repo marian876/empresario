@@ -11,7 +11,7 @@ $canPrepare=$canCookStandard&&$maxBatches>0&&$affordable>0;
 $hint=match(true){
     !empty($_SESSION['bakery_job'])=>null,
     (bool)$missingEquipment=>'Te falta: '.implode(', ',$missingEquipment).'. Visitá la tienda de equipos.',
-    !$planReady=>'Primero completá y guardá correctamente tu planilla de costos.',
+    !$planReady=>'Primero completá bien tu planilla de costos y guardala.',
     !$matchingOven=>'La planilla debe usar el horno que compraste.',
     !isset($staffOptions[$_SESSION['staff']??''])=>'Primero contratá a tu equipo, acá arriba.',
     !$matchingStaff=>'El equipo contratado y el de la planilla tienen que ser el mismo.',
@@ -22,10 +22,10 @@ $hint=match(true){
     default=>'¡Todo listo! Elegí cuántos paquetes querés preparar.',
 };
 ?>
-<div class="scene bakery-scene"><span>👩‍🍳</span><div><h2>Bienvenido/a a tu cocina</h2><p>Un paquete de cada ingrediente alcanza para 10 paquetes de galletitas.</p></div></div>
+<div class="scene bakery-scene"><span>👩‍🍳</span><div><h2>Bienvenido/a a tu cocina</h2><p>Un paquete de cada ingrediente = 10 paquetes de galletitas.</p></div></div>
 <?php $hireFirst=!isset($staffOptions[$_SESSION['staff']??'']);if($hireFirst)require __DIR__.'/staffing.php'; ?>
 <section class="summary kitchen-order"><h2>🍪 Galletitas caseras</h2>
-<?php if($hint===null): ?><p id="bakery-progress" class="sheet-status success" role="status">Hay una tanda en preparación. Mirá el reloj del barrio para ver el tiempo restante.</p>
+<?php if($hint===null): ?><p id="bakery-progress" class="sheet-status success" role="status">Hay una tanda en el horno. El reloj del barrio marca lo que falta.</p>
 <?php else: ?><p class="sheet-status <?= $canPrepare||$canCookLegacy?'success':'needs-work' ?>" role="status"><?= esc($hint) ?></p><?php endif; ?>
 <?php if(!$legacyPlan): ?><ul class="pantry"><?php foreach($stock as $key=>$quantity): ?><li class="<?= $quantity?'':'is-empty' ?>"><span><?= esc($ingredients[$key]['name']) ?></span><b><?= $quantity ?></b></li><?php endforeach; ?><li class="<?= $oven?'':'is-empty' ?>"><span>Horno</span><b><?= $oven?esc($oven['name']):'Todavía no tenés' ?></b></li></ul>
 <?php if(empty($_SESSION['bakery_job'])): ?><form method="post" class="sale-form"><input type="hidden" name="place" value="bakery"><?php foreach($planDescription['choices'] as $category=>$key): ?><input type="hidden" name="<?= esc($category) ?>" value="<?= esc($key) ?>"><?php endforeach; ?>

@@ -1,0 +1,131 @@
+/* Pantallas internas con el mismo aire de película animada que la calle. Se carga al final: solo cambia el aspecto. */
+:root{--film-ink:#4a3560;--film-soft:#735f85;--film-cream:#fffaf0;--film-line:#f1dfc3;--film-sun:#ffc83d;--film-coral:#ff7a59;--film-teal:#0b6f67;
+  --barrio-ink:var(--film-ink);--barrio-muted:var(--film-soft)}
+html body{font-family:'Baloo 2','Fredoka','SF Pro Rounded',ui-rounded,'Arial Rounded MT Bold','Nunito',system-ui,sans-serif;color:var(--film-ink)}
+html body:is(.inside,:not(.inside)):not(.entry-page){background:linear-gradient(170deg,#c4ebf8,#fff0d2 62%,#ffe2cf) fixed}
+html body :is(h1,h2,h3,.inside main h2,.group-page h2){color:var(--film-ink);font-weight:900;letter-spacing:-.01em}
+html body :is(main,.group-page,.panel) :is(p,li){color:var(--film-soft)}
+html body :is(main,.group-page) :is(p,li) :is(b,strong){color:var(--film-ink)}
+html body :is(.overline,.nav-label,.eyebrow,.learning-label){color:#b3472a;letter-spacing:.06em;font-size:11px;font-weight:900}
+html body :is(main,.group-page) summary{color:var(--film-teal);font-weight:800}
+
+/* Botones que se aprietan */
+html body :is(main,.group-page,.top) :is(button,.button){background:linear-gradient(#ffd75e,#ffc02e);color:var(--film-ink);border:3px solid #fff;border-radius:18px;font-weight:900;font-size:14px;letter-spacing:0;padding:10px 18px;box-shadow:0 4px 0 #dd9a1c,0 9px 16px #4a356026;text-shadow:none;transition:transform .12s,box-shadow .12s,filter .12s}
+html body :is(main,.group-page,.top) :is(button,.button):hover{transform:translateY(-2px);filter:brightness(1.04)}
+html body :is(main,.group-page,.top) :is(button,.button):active{transform:translateY(3px);box-shadow:0 1px 0 #dd9a1c}
+html body :is(main,.group-page) :is(button,.button,a,summary):focus-visible{outline:3px solid #7a4fd0;outline-offset:2px}
+html body :is(main,.group-page) button:disabled{background:#efe6da;color:#796a80;border-color:#fff;box-shadow:none;transform:none;filter:none}
+html body :is(main,.group-page,.top) :is(.secondary,.reset){background:#fff!important;border-color:#fff!important;color:var(--film-ink)!important;box-shadow:0 4px 0 #e5cfa8,0 9px 16px #4a356020!important}
+html body main .in-cart button{padding:6px 12px;border-radius:14px}
+
+/* Campos */
+html body :is(main,.group-page) :is(input:not([type=checkbox]):not([type=radio]),select){border:2px solid #ecd6b6!important;border-radius:14px!important;background:#fff!important;color:var(--film-ink)!important;box-shadow:none;font-weight:700}
+html body :is(main,.group-page) :is(input,select):focus{outline:3px solid #ffcf5c;border-color:var(--film-coral)!important}
+html body :is(main,.group-page) input[type=checkbox]{accent-color:var(--film-coral)}
+
+/* Barra y navegación */
+html body .game .top{background:var(--film-cream);border:0;box-shadow:0 5px 0 #f1dfc3,0 12px 26px #4a35601f;color:var(--film-ink)}
+html body .game .brand{color:var(--film-ink);letter-spacing:.01em;font-size:17px}
+html body .game .brand>span{background:var(--film-coral);color:#fff;box-shadow:0 4px 0 #cf4b30;border-radius:15px}
+html body .game .brand small{color:var(--film-soft);font-size:12px}
+html body .game .top-stats{gap:12px}
+html body .game .top-stats>*{background:#fff;border-radius:16px;padding:6px 15px;box-shadow:inset 0 0 0 2px var(--film-line)}
+html body .game .top-stats small{color:var(--film-soft);letter-spacing:.02em}
+html body .game .top-stats b{color:var(--film-ink);font-weight:900}
+html body .game .layout{background:none}
+html body .game .nav{background:#fffaf0b8;border:0;box-shadow:none}
+html body .game .nav a{color:var(--film-ink);border:3px solid transparent;border-radius:18px;font-size:14px;font-weight:800}
+html body .game .nav a:is(:hover,.active){background:#fff;border-color:#fff;color:var(--film-ink);box-shadow:0 4px 0 #f1dfc3}
+html body .game .nav a.active{background:var(--film-sun);box-shadow:0 4px 0 #dd9a1c}
+html body .game .nav-help{background:#fff;border:0;border-radius:20px;box-shadow:0 5px 0 #f1dfc3}
+html body .game .nav-help p{color:var(--film-soft)}
+html body .game .tag,html body .group-page .badge{background:#ffe08a;color:#5b3a12;border:3px solid #fff;font-weight:900}
+
+/* Tarjetas */
+html body.inside main .heading :is(h2,p){color:var(--film-ink);text-shadow:none}
+html body .game :is(label,.sale-form label){color:var(--film-ink)}
+html body.inside .product-icon{background:#ffe7bd}
+html body :is(.choice,.production,.summary,.panel,.learning,.shopping-cart):is(*,.inside *,.group-page *){background:var(--film-cream);border:4px solid #fff!important;border-radius:28px;box-shadow:0 6px 0 #f1dfc3,0 16px 30px #4a356021;backdrop-filter:none}
+html body .choice:is(*,.inside *):hover{box-shadow:0 9px 0 #f1dfc3,0 20px 34px #4a356030}
+html body article:has(.in-cart):is(*,.inside *){outline:0;border-color:#54c7a8!important;box-shadow:0 6px 0 #2f9d80,0 16px 30px #4a356021}
+html body .learning:is(*,.inside *,.group-page *){background:#f1eaff}
+html body .learning :is(p,li){color:#5d4a73}
+html body .learning strong{color:var(--film-ink)}
+html body .learning-formula{background:#fff;border:0;border-radius:18px;color:var(--film-ink)}
+html body .product-icon{background:#ffe7bd;border-radius:22px}
+html body :is(.choice .price,.summary b){color:#a83c1c;font-weight:900}
+html body .in-cart{background:#d8f6ea;border:0;border-radius:18px;color:#14594a}
+html body .cart-owned{background:#e9e2f7;color:var(--film-ink);border-radius:14px}
+html body .pantry li{background:#d8f6ea;color:#14594a;border-radius:16px;font-weight:800}
+html body .pantry .is-empty{background:#ffe0d6;color:#8f3018}
+html body .pay-bar{background:#fff;border:4px solid var(--film-sun);border-radius:26px;color:var(--film-ink);box-shadow:0 5px 0 #dd9a1c,0 14px 30px #4a356038}
+html body .pay-bar small{color:#93361f}
+html body :is(.game,.group-page,.inside) .notice{background:#d8f6ea;border:3px solid #fff;border-radius:20px;color:#14594a;font-weight:800;box-shadow:0 4px 0 #a9dfcc}
+html body .equipment-source-note{background:#fff;border:0;border-radius:20px;color:var(--film-ink)}
+html body main footer{color:var(--film-soft);background:none}
+
+/* Carteles de cada local */
+html body .game .scene{min-height:0;padding:0;border:4px solid #fff;border-radius:30px;box-shadow:0 6px 0 #0000001f,0 16px 30px #4a356021;align-items:stretch;overflow:hidden}
+html body .game .scene>div{max-width:none;width:100%;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;padding:24px 30px}
+html body .game .scene :is(h2,p){color:#fff}
+html body .game .scene h2{font-size:28px}
+html body .game .equipment-scene{background:linear-gradient(120deg,#0b7f77,#0d6f7d)}
+html body .game .market-scene{background:linear-gradient(120deg,#3d7f2c,#2c7350)}
+html body .game .bakery-scene{background:linear-gradient(120deg,#c2452a,#b03458)}
+html body .game .shop-scene{background:linear-gradient(120deg,#2c6db5,#5a4fb8)}
+html body .game .welcome{background:linear-gradient(120deg,#c2452a,#b03458);border:4px solid #fff;border-radius:32px;box-shadow:0 6px 0 #8c2747,0 18px 34px #4a356030}
+html body .game .welcome :is(h2,p,.overline){color:#fff}
+html body .game .place-card{border:4px solid #fff;border-radius:28px;box-shadow:0 6px 0 #0000000f}
+html body .game .place-card :is(p,small){color:#65527a}
+html body .game .place-card b{color:#0b6f67}
+html body .game .place-card.equipment{background:#cdeff0}html body .game .place-card.market{background:#dcf2c6}html body .game .place-card.bakery{background:#ffdccf}html body .game .place-card.shop{background:#d9e6ff}
+html body .game .sheet-link a{background:#fff;border:3px solid #fff;border-radius:18px;color:var(--film-ink);font-weight:900;box-shadow:0 4px 0 #f1dfc3}
+
+/* Planilla: misma lógica de colores (dato, para completar, error, celda señalada). */
+html body .sheet-toolbar{background:#e6dcfa;border:0;border-radius:20px 20px 0 0;padding:11px 14px}
+html body .sheet-toolbar :is(.sheet-name,.fx){color:var(--film-ink)}
+html body .sheet-toolbar label{border:0;border-radius:12px;color:var(--film-ink);font-weight:800}
+html body .sheet-wrap{border-radius:0 0 20px 20px;box-shadow:0 5px 0 #d9ccf2}
+html body .cost-sheet{box-shadow:none;font-size:14px;color:var(--film-ink)}
+html body .cost-sheet th{background:#f3edff;color:var(--film-ink);font-weight:900}
+html body .cost-sheet :is(th,td){border-color:#e3d8f3}
+html body .cost-sheet td:first-child{color:var(--film-ink)}
+html body .cost-sheet code{color:#6a3fc0}
+html body .cost-sheet .sheet-given{background:#faf7ff}
+html body .cost-sheet .sheet-edit{background:#fff2bf}
+html body .cost-sheet .sheet-edit.selected{outline:3px solid var(--film-coral);outline-offset:-3px}
+html body .cost-sheet .sheet-edit.has-error{outline:3px solid #c22f25;outline-offset:-3px}
+html body :is(main,.group-page) .cost-sheet .sheet-edit input{border:0!important;border-radius:0!important;background:transparent!important;outline:none}
+html body .cost-sheet td.sheet-reference{box-shadow:inset 0 0 0 3px #3276cf;background:#dbeaff}
+html body .sheet-result{color:#0b6f57}
+html body .sheet-result.preview-error{color:#9a4a2a}
+html body .sheet-status{border-radius:18px;font-weight:700}
+html body .sheet-status.success{background:#d8f6ea;color:#14594a}
+html body .sheet-status.needs-work{background:#ffebc2;color:#74440f}
+html body .formula-suggestions{border:3px solid #fff;border-radius:18px;box-shadow:0 5px 0 #d9ccf2,0 14px 28px #4a356040}
+html body .formula-suggestions button{background:transparent;border:0;box-shadow:none;border-radius:12px;color:var(--film-ink)}
+html body .formula-suggestions button:is([aria-selected=true],:hover){background:#efe7ff;transform:none}
+html body .why[open]{background:#ffffffb0;border-radius:18px}
+
+/* Grupo, niveles y segundo emprendimiento */
+html body .group-page .group-header{background:linear-gradient(120deg,#6a48c4,#a3429a);border:4px solid #fff;border-radius:30px;box-shadow:0 6px 0 #4d3396,0 18px 34px #4a356030}
+html body .group-page .group-header :is(h1,p){color:#fff}
+html body .group-page .group-header span{color:#ffe08a}
+html body .group-page .ranking-wrap{border:0;border-radius:20px;background:#fff}
+html body .group-page table:not(.cost-sheet) th{background:#efe7ff;color:var(--film-ink);font-size:13px}
+html body .group-page table:not(.cost-sheet) td{color:var(--film-ink);border-color:#f4ecdf}
+html body .group-page table:not(.cost-sheet) td:first-child{color:#b3472a;font-weight:900}
+html body .group-page table:not(.cost-sheet) tr:nth-child(even) td{background:#fffaf0}
+html body .history-table :is(th,td){border-color:#f4ecdf;color:var(--film-ink)}
+html body .group-page .print-nav a{background:#fff;border:3px solid #fff;border-radius:18px;color:var(--film-ink);font-weight:900;box-shadow:0 4px 0 #f1dfc3}
+html body .group-page .print-nav a:hover{background:#ffe9b5}
+html body .maker-preview{background:#fff;border:0;border-radius:22px;box-shadow:none}
+html body .group-page progress{accent-color:var(--film-coral)}
+@media(max-width:850px){html body .game .layout{grid-template-columns:minmax(0,1fr);align-content:start}html body .game .nav{padding:8px 10px}html body .game .top-stats{gap:6px}html body .game .top-stats>*{padding:5px 9px;flex:1}}
+@media(max-width:600px){html body .game .scene>div{padding:18px 20px}html body .game .scene h2{font-size:23px}html body :is(.choice,.production,.summary,.panel,.learning){border-radius:22px;padding:18px}}
+@media(prefers-reduced-motion:reduce){html body :is(button,.button){transition:none}}
+html body .group-page .group-header :is(b,strong){color:#fff}
+html body.inside .shop-grid .choice{background:var(--film-cream);box-shadow:0 6px 0 #f1dfc3,0 16px 30px #4a356021}
+html body :is(main,.group-page) label{color:var(--film-ink)}
+html body :is(main,.group-page) :is(.recipe,.demand) :is(div,b),html body main .summary span{color:var(--film-soft)}
+html body :is(main,.group-page) select{padding:9px 12px}

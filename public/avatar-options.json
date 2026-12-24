@@ -1,0 +1,34 @@
+{
+  "hair": {"label": "Peinado", "options": {
+    "sidePart": {"label": "Con jopo"}, "buzz": {"label": "Bien corto"}, "waves": {"label": "Con rulos"}, "bob": {"label": "Carré"},
+    "long": {"label": "Largo y suelto"}, "pony": {"label": "Cola de caballo"}, "bun": {"label": "Rodete"}, "braids": {"label": "Dos trenzas"}
+  }},
+  "hairColor": {"label": "Color de pelo", "options": {
+    "black": {"label": "Negro", "color": "#2b2027"}, "brown": {"label": "Castaño oscuro", "color": "#5a3322"}, "chestnut": {"label": "Castaño claro", "color": "#94572f"},
+    "blond": {"label": "Rubio", "color": "#e9b04a"}, "red": {"label": "Colorado", "color": "#cf5228"}, "blue": {"label": "Azul", "color": "#3b73d6"}, "pink": {"label": "Rosa", "color": "#ef6f9f"}
+  }},
+  "skin": {"label": "Tono de piel", "options": {
+    "light": {"label": "Muy claro", "color": "#f8d2b8"}, "fair": {"label": "Claro", "color": "#efb68f"}, "tan": {"label": "Trigueño", "color": "#d99466"},
+    "brown": {"label": "Moreno", "color": "#b06f45"}, "dark": {"label": "Oscuro", "color": "#7c4a30"}
+  }},
+  "face": {"label": "Cara", "options": {
+    "smile": {"label": "Sonrisa grande"}, "calm": {"label": "Sonrisa tranquila"}, "freckles": {"label": "Con pecas"}, "lashes": {"label": "Pestañas largas"}
+  }},
+  "eyes": {"label": "Color de ojos", "options": {
+    "brown": {"label": "Marrones", "color": "#8a5530"}, "green": {"label": "Verdes", "color": "#5c9a55"}, "blue": {"label": "Celestes", "color": "#4a9ad4"}, "gray": {"label": "Grises", "color": "#8396a6"}
+  }},
+  "outfit": {"label": "Ropa", "options": {
+    "shirt": {"label": "Remera con cuello"}, "stripes": {"label": "Remera a rayas"}, "jacket": {"label": "Buzo"}, "satchel": {"label": "Manga larga y bolso"}, "overalls": {"label": "Jardinero"}, "dress": {"label": "Vestido"}
+  }},
+  "top": {"label": "Color de arriba", "options": {
+    "red": {"label": "Rojo", "color": "#f0564a"}, "orange": {"label": "Naranja", "color": "#ff9a3c"}, "yellow": {"label": "Amarillo", "color": "#ffcc3d"}, "green": {"label": "Verde", "color": "#3fb56b"},
+    "teal": {"label": "Turquesa", "color": "#1fb5ad"}, "blue": {"label": "Azul", "color": "#3f86e8"}, "purple": {"label": "Violeta", "color": "#8d62d9"}, "pink": {"label": "Rosa", "color": "#f277a8"}
+  }},
+  "bottom": {"label": "Color de abajo", "options": {
+    "jeans": {"label": "Vaquero", "color": "#3565b3"}, "navy": {"label": "Azul oscuro", "color": "#2c3d6b"}, "black": {"label": "Negro", "color": "#34323f"}, "brown": {"label": "Marrón", "color": "#7d5236"},
+    "green": {"label": "Verde", "color": "#3d7a57"}, "beige": {"label": "Beige", "color": "#d8b98a"}
+  }},
+  "extra": {"label": "Accesorio", "options": {
+    "none": {"label": "Ninguno"}, "glasses": {"label": "Anteojos"}, "earrings": {"label": "Aritos"}, "headband": {"label": "Vincha"}, "bow": {"label": "Moño"}
+  }}
+}
