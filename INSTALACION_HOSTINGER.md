@@ -136,6 +136,8 @@ Al actualizar archivos de una instalación existente, conservá su `config/datab
 
 Para que el docente pueda desactivar «Reiniciar panadería» en una base MySQL ya existente, importá una vez `database/008_reiniciar_panaderia.sql`. Sin ese paso el juego funciona igual y el reinicio queda activo.
 
+Para que los alumnos de un curso se vean en la ciudad y hagan fila en las tiendas, importá una vez `database/009_ciudad_compartida.sql`. Sin ese paso cada alumno juega como antes, sin ver a sus compañeros.
+
 ## Consulta de modelos MakerWorld
 
 El enlace carga los datos públicos del perfil. Para que el modelo 3D se descargue automáticamente, el administrador debe vincular una cuenta Bambu Cloud **una vez** en el servidor. Conectate por SSH, entrá en la carpeta privada que contiene `scripts/` y ejecutá:

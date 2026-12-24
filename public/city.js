@@ -7,6 +7,8 @@ import {streetArchitecture,streetCar} from './street-art.mjs?v=calle-1';
 import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=cocina-1';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=1';
+import {createClassmates} from './classmates.mjs?v=1';
+import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=1';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=personajes-1';
 
 const canvas = document.querySelector('#world');
@@ -407,7 +409,7 @@ function prepareExterior(shop,interior){
     for(const original of streetScene.children){
       if(!original.isMesh&&!original.isGroup)continue;
       // Los letreros orientados a la cámara se ocultan: de otro modo se verían a través de paredes.
-      if(original.isSprite)continue;
+      if(original.isSprite||original.userData.classmates)continue;
       const copy=original.clone(true);exteriorView.add(copy);
       const pedestrian=pedestrians.find(p=>p.group===original)||((movingStaff?.group===original)?movingStaff:null);
       const visitor=customers.find(c=>c.outside.group===original);if(visitor)visitor.exterior=copy;
@@ -722,6 +724,7 @@ for(const shop of shops){
 }
 // Una sola persona visible durante el recorrido entre los dos locales.
 movingStaff=createPerson(streetScene,bakeryWorker);movingStaff.group.visible=false;
+const classmates=createClassmates({streetScene,interiorScenes,shops});let shopQueue=null,queueView=0;
 const surveyCanvas=document.createElement('canvas');surveyCanvas.width=1024;surveyCanvas.height=640;
 const surveyContext=surveyCanvas.getContext('2d'),surveyTexture=new THREE.CanvasTexture(surveyCanvas);surveyTexture.colorSpace=THREE.SRGBColorSpace;
 function surveyBoard(target,x,y,z,width,height){
@@ -774,6 +777,7 @@ function exitLocal(){
 }
 function beginExit(){
   if(!currentShop||doorTransition)return;
+  shopQueue?.leave();
   keys.clear();doorTransition={shop:currentShop,direction:'exit',elapsed:0};
 }
 const keys=new Set(), position={x:0,z:-9.5,yaw:0,pitch:0};let near=null, last=performance.now(),dragging=false,lastX=0,lastY=0;
@@ -974,7 +978,7 @@ function update(dt){
     const client=shop.place==='shop'&&customers.some(c=>c.outside.group.visible&&Math.hypot(c.outside.group.position.x-shop.side*7.4,c.outside.group.position.z-shop.z)<1.25);
     let worker=false;
     if(staffChoice==='shared'&&workerState.to&&bakeryPausedAt===null){const t=(bakeryNow()-workerState.start)/(workerState.end-workerState.start);worker=(workerState.from===shop.place&&t>.17&&t<.32)||(workerState.to===shop.place&&t>.68&&t<.83);}
-    const target=client||worker?DOOR_ANGLE:0;
+    const target=client||worker||(!currentShop&&classmates.atDoor(shop))?DOOR_ANGLE:0;
     shop.door.rotation.y+=THREE.MathUtils.clamp(target-shop.door.rotation.y,-dt*2.4,dt*2.4);
   }
   if(streetDoorClosing){
@@ -1001,7 +1005,14 @@ function update(dt){
     if(!nearPlayer&&!blockedByPerson)p.group.position.z=next;
     posePerson(p,performance.now()/1000,nearPlayer||blockedByPerson?0:.73);
   }
-  if(room.hidden&&!doorTransition){
+  classmates.update(camera.position,currentShop?.place??'street');
+  if(shopQueue?.spot&&currentShop&&!doorTransition){
+    // En la fila se avanza solo, un lugar por vez, mirando al mostrador.
+    const {x,z}=shopQueue.spot,pace=Math.min(1,dt*2.5);
+    position.x+=(x-position.x)*pace;position.z+=(z-position.z)*pace;
+    if(!dragging)position.yaw=Math.atan2(Math.sin(position.yaw),Math.cos(position.yaw))*(1-pace*.6);
+  }
+  if(room.hidden&&!doorTransition&&!shopQueue?.waiting){
     if(keys.has('arrowleft'))position.yaw+=1.8*dt;if(keys.has('arrowright'))position.yaw-=1.8*dt;
     let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);
     let s=(keys.has('d')?1:0)-(keys.has('a')?1:0);const mag=Math.hypot(f,s)||1;f/=mag;s/=mag;
@@ -1030,11 +1041,13 @@ function update(dt){
       renderer.shadowMap.needsUpdate=true;
     }
   }
-  camera.position.set(position.x,1.7,position.z);camera.rotation.y=Math.PI+position.yaw;camera.rotation.x=position.pitch;
+  // En la fila la cámara se corre a un costado para ver a los de adelante y no una nuca.
+  const queueing=shopQueue?.waiting&&currentShop&&!doorTransition?1:0;queueView+=(queueing-queueView)*Math.min(1,dt*4);
+  camera.position.set(position.x+queueView*.85,1.7,Math.max(currentShop?-5.5:-Infinity,position.z-queueView*.9));camera.rotation.y=Math.PI+position.yaw;camera.rotation.x=position.pitch;
   const inKitchen=currentShop?.place==='bakery';
   const atStation=inKitchen?atKitchenIsland(position.x,position.z):position.z>=2.05;
   near=currentShop?(atStation?currentShop:null):(shops.find(s=>Math.hypot(position.x-s.side*6.1,position.z-s.z)<2.8)||null);
-  prompt.hidden=(!near&&!currentShop&&!doorTransition)||!room.hidden;
+  prompt.hidden=(!near&&!currentShop&&!doorTransition)||!room.hidden||!!shopQueue?.waiting;
   const enterButton=document.querySelector('#enter');
   const promptText=document.querySelector('#promptText');
   enterButton.hidden=!near||!currentShop;
@@ -1044,7 +1057,7 @@ function update(dt){
   else if(near){
     const allowed=near.kind?currentLevel===2&&level2Enabled:currentLevel===1;
     promptText.textContent=currentShop?(currentShop.place==='workshop'&&position.x< -1.55?'Computadora · Elegir modelo 3D':'Mostrador · '+near.name)
-      :(allowed?'Caminá hacia la puerta de '+near.name:'Disponible en el nivel '+(near.kind?'2':'1')+' · cambiá de nivel con N');
+      :(allowed?'Caminá hacia la puerta de '+near.name:'Disponible en el nivel '+(near.kind?'2':'1')+' · cambiá de nivel en tu perfil');
   }else if(currentShop)promptText.textContent='Caminá hasta el mostrador para elegir';
   updateStaff();
   updateCustomers(dt*Math.min(6,bakerySimRate));
@@ -1062,7 +1075,12 @@ function update(dt){
 // El mismo reloj mantiene el movimiento del cielo al entrar o salir de los locales.
 const skyStart=performance.now(),cloudSpeed=.02;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);showCityClock();scene.backgroundRotation.y=((now-skyStart)/1000*cloudSpeed)%(2*Math.PI);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
-function enter(){if(!near||!currentShop)return;keys.clear();const computer=near.place==='workshop'&&position.x< -1.55;document.querySelector('#roomTitle').textContent=computer?'Elegir modelo 3D':near.name;frame.src=(near.kind?'printing.php?place=':'index.php?place=')+(computer?'costs':near.place)+'&inside=1';room.hidden=false;}
+function enter(){
+  if(!near||!currentShop||shopQueue?.waiting)return;keys.clear();
+  if(QUEUE_PLACES.has(near.place))shopQueue.join(near);else openCounter(near);
+}
+function openCounter(shop){const computer=shop.place==='workshop'&&position.x< -1.55;document.querySelector('#roomTitle').textContent=computer?'Elegir modelo 3D':shop.name;frame.src=(shop.kind?'printing.php?place=':'index.php?place=')+(computer?'costs':shop.place)+'&inside=1';room.hidden=false;}
+function closeRoom(){room.hidden=true;frame.src='about:blank';if(introPending)intro.hidden=false;refresh();}
 function openSurvey(){
   if(currentLevel!==1||!room.hidden||doorTransition)return;
   keys.clear();document.querySelector('#roomTitle').textContent='Opiniones de clientes';
@@ -1179,6 +1197,13 @@ function refresh(){
       firstWorldState=false;updateSurveyBoard();updateStaff();
     }).catch(()=>{}).finally(()=>{refreshPending=false;});
 }
+shopQueue=createShopQueue({
+  classmates,banner:document.querySelector('#queue-banner'),
+  ready:()=>!introPending,
+  where:()=>({place:currentShop?.place??'street',x:position.x.toFixed(2),z:position.z.toFixed(2),yaw:position.yaw.toFixed(2)}),
+  onTurn(shop,force=false){if(!force&&!room.hidden)return false;openCounter(shop);return true;},
+  onFinished:closeRoom
+});
 refresh();setInterval(refresh,2000);
 document.querySelector('#survey-open').addEventListener('click',openSurvey);
 document.querySelector('#open-cart').addEventListener('click',openCart);
@@ -1186,7 +1211,7 @@ document.querySelector('#open-levels').addEventListener('click',()=>{document.qu
 document.querySelector('#enter').addEventListener('click',enter);
 document.querySelector('#open-worksheet').addEventListener('click',openWorksheet);
 document.querySelector('#open-group').addEventListener('click',()=>{document.querySelector('#player-menu').open=false;openGroup();});
-document.querySelector('#leave').addEventListener('click',()=>{room.hidden=true;frame.src='about:blank';if(introPending)intro.hidden=false;refresh();});
+document.querySelector('#leave').addEventListener('click',()=>{if(shopQueue.serving)shopQueue.leave();closeRoom();});
 document.querySelector('#exit-interior').addEventListener('click',beginExit);
 // Al agregar o pagar dentro de un local, la lista se actualiza sin esperar.
 frame.addEventListener('load',()=>{if(!room.hidden)refresh();});
@@ -1196,6 +1221,7 @@ window.addEventListener('message',event=>{
   if(event.origin!==window.location.origin||event.source!==frame.contentWindow)return;
   if(event.data?.type==='business-clock-change'){refresh();return;}
   if(!['business-world-update','business-level-change','business-print-update'].includes(event.data?.type))return;
+  if(shopQueue.serving)shopQueue.leave();
   room.hidden=true;frame.src='about:blank';if(event.data.type==='business-level-change')location.reload();else refresh();
 });
 window.addEventListener('keydown',e=>{if(!room.hidden)return;const k=e.key.toLowerCase(),movement=['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k);if(introPending){if(movement){e.preventDefault();showIntroduction();}return;}if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','e','h','p','r','n','c','l'].includes(k))e.preventDefault();if(movement)onFirstMovement();if(k==='h'&&!e.repeat)setHelp(document.body.classList.contains('hud-hidden'));if(k==='e'&&!e.repeat){if(surveyNearby())openSurvey();else enter();}if(k==='p'&&!e.repeat)openWorksheet();if(k==='c'&&!e.repeat)openCart();if(k==='l'&&!e.repeat)toggleShoppingList();if(k==='r'&&!e.repeat)openGroup();if(k==='n'&&!e.repeat)openLevels();keys.add(k);});
