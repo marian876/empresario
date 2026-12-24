@@ -67,3 +67,11 @@ body .world .top .player-options .player-reset{background:#f3e3c7;color:#6b3a1c}
   .world:has(.room:not([hidden])) .worksheet-open{right:76px}
   body:not(.hud-hidden) .room[hidden]~.left-dock{top:auto;bottom:220px}
 }
+body .world .cart-dock[hidden]{display:none}
+#cart-total{white-space:nowrap}
+.player-clock{display:flex;gap:6px;margin:0;padding:10px;border:1px solid #d9cfae;border-radius:10px}
+.player-clock legend{padding:0 4px;color:#1f4a33;font-size:12px;font-weight:800}
+body .world .top .player-clock button{flex:1;justify-content:center;padding:8px;font-size:12px;background:#e6efdf;color:#1f4a33}
+body .world .top .player-clock [aria-pressed=true]{background:#285d40;color:#fff}
+/* Bajo el cartel de la encuesta, para que no se tapen. */
+.world:has(.customer-feed:not([hidden])) .print-status{top:136px}

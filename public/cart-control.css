@@ -6,3 +6,18 @@ article:has(.in-cart){outline:3px solid #2f7a50;outline-offset:-3px}
 .inside .notice{position:sticky;top:8px;z-index:3}
 /* Dentro de una ventana el fondo es claro: los títulos y textos sueltos necesitan color oscuro. */
 .inside main .heading :is(h2,p){color:#2b4a39;text-shadow:none}
+/* Total y pago siempre a la vista mientras se elige. */
+.pay-bar{position:sticky;bottom:12px;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:24px 0 0;padding:14px 18px;background:#fffbe6;border:2px solid #d6a53c;border-radius:16px;box-shadow:0 12px 30px #1b2e2340;color:#2c4636;font-size:15px}
+@media(max-width:600px){.pay-bar{gap:8px;padding:10px 12px;font-size:13px;flex-wrap:nowrap}}
+.pay-bar b{font-size:20px;white-space:nowrap}.pay-bar small{display:block;color:#93361f;font-size:13px}
+.inside main .pay-bar button,.pay-bar button{font-size:16px;padding:12px 22px}
+/* Cocina y puesto: una tarjeta por tema, una debajo de la otra. */
+.inside .staffing,.inside .kitchen-order{margin:0 0 20px}
+.kitchen-order .sale-form,.staffing .sale-form{display:grid;gap:9px;margin:14px 0;max-width:640px}
+.kitchen-order .sale-form button,.staffing button{justify-self:start}
+.pantry{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;padding:0;list-style:none}
+.pantry li{display:flex;gap:10px;align-items:center;padding:9px 13px;border-radius:12px;background:#e3efdc;color:#1f5138}
+.pantry .is-empty{background:#f6e0d5;color:#8a3a20}
+.manager-invite .button{margin-top:10px}
+.inside .bakery-scene,.inside .shop-scene{margin-bottom:20px}
+.staffing p{margin:8px 0 12px}

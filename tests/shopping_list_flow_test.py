@@ -53,6 +53,37 @@ with tempfile.TemporaryDirectory() as folder:
         act('bakery',action='staff_update',staff='separate')
         assert 'Tanda iniciada' in act('bakery',action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
         assert state()['shopping_list']['missing']==3, 'para la próxima tanda solo faltan ingredientes'
+        # La lista no se pierde al cambiar la simulación ni al guardar con errores.
+        act('costs',action='plan_update',**(plan|{'harina':'harina_selecta'}))
+        kept=state();assert kept['worksheet_ready'] is False and kept['shopping_list']['outdated'] and 'harina_basica' in status(), 'la lista anterior sigue visible'
+        act('costs',action='plan_update',**plan);save=dict(B5='=SUMA(B2:B4)',B10='=B8/B9',B19='=SUMA(B11:B18)',B20='=SUMA(B5:B7)+B10+B19',B22='=B20/B21',B25='=B20+B23*B24',B26='=B25/B21')
+        act('costs',action='practice_plan',**(save|{'B5':'=1'}));assert state()['shopping_list'] is not None
+        assert '>Guardar</button>' in act('costs',action='practice_plan',**save) and state()['shopping_list']['outdated'] is False
+        # Total y pago dentro de la tienda; nada de eso con el carrito vacío.
+        assert 'pay-bar' not in get(student,'index.php?place=market&inside=1')[1] and state()['cart_count']==0
+        for key in ['harina_basica','azucar_basica','manteca_basica']:
+            for _ in range(3):page=act('market',action='materials',choice=key)
+        assert state()['cart_total']==3*28100 and 'Pagar G. 84.300' in page and 'Ver carrito' not in page and 'Abrir mi planilla' not in page and '<footer' not in page
+        page=act('market',action='cart_checkout',nonce=re.search(r'name="nonce" value="([a-f0-9]{32})"',page).group(1))
+        assert 'Compra confirmada' in page and state()['cart_count']==0
+        # El reloj se maneja desde el Perfil; cocina y puesto quedan sin reloj ni contratación del gerente.
+        fast=json.loads(act('map',action='clock_speed',json='1',speed='3600'));assert fast['city_clock']['speed']==3600
+        for _ in range(100):
+            if not state()['bakery_job']:break
+            time.sleep(.1);act('map',action='tick')
+        kitchen,shop=[get(student,'index.php?place='+x)[1] for x in ('bakery','shop')]
+        for page in (kitchen,shop):assert 'clock_speed' not in page and 'manager_update' not in page and '¡Correcto' not in page
+        assert '?place=manager' in shop and 'manager_update' in get(student,'index.php?place=manager')[1]
+        # Se elige cuántos paquetes preparar, hasta donde alcanzan los ingredientes.
+        assert '30 paquetes' in kitchen and '40 paquetes' not in kitchen
+        cook=dict(action='produce',harina='harina_basica',azucar='azucar_basica',manteca='manteca_basica')
+        assert 'No te alcanza' in act('bakery',batches='4',**cook) and 'cantidad de paquetes válida' in act('bakery',batches='0',**cook) and not state()['bakery_job']
+        before=state();assert 'estarán listos 20 paquetes' in act('bakery',batches='2',**cook)
+        after=state();assert before['cash']-after['cash']==2*((2000+5000+1000)+90*400) and after['materials']['harina_basica']==1 and after['bakery_job']['minutes']==180
+        for _ in range(100):
+            if not state()['bakery_job']:break
+            time.sleep(.1);act('map',action='tick')
+        assert state()['units']==30
         # El docente apaga y enciende el permiso.
         post(teacher,'group.php',csrf=token(teacher),action='teacher_login',code=code,password='docente123')
         assert state()['reset_enabled'] is True
@@ -61,6 +92,13 @@ with tempfile.TemporaryDirectory() as folder:
         cash=state()['cash'];assert 'Tu docente desactivó' in html.unescape(act('map',action='reset')) and state()['cash']==cash
         post(teacher,'group.php',csrf=token(teacher),action='class_settings',reset_enabled='1')
         act('map',action='reset');assert state()['cash']==1000000
+        # En el nivel 2 el reloj del Perfil también funciona.
+        post(teacher,'group.php',csrf=token(teacher),action='class_settings',reset_enabled='1',level2_enabled='1',bakery_running='1')
+        act('map',action='start_game')
+        fields=dict(re.findall(r'name="(\w+)" value="([^"]*)"',get(student,'levels.php')[1]))
+        post(student,'levels.php',**(fields|{'level':'2'}))
+        clock=json.loads(act('map',action='clock_speed',json='1',speed='0'));assert clock['level']==2 and clock['city_clock']['speed']==0
+        assert '>Carrito</a>' not in get(student,'printing.php?place=filaments&inside=1')[1]
         url,_=post(student,'group.php',csrf=re.search(r'name="csrf" value="([a-f0-9]+)"',get(student,'world.php')[1]).group(1),action='student_logout')
         assert url.endswith('/entrada.php') and get(student,'world.php')[0].endswith('/entrada.php')
         print('Lista de compras, perfil y permiso de reinicio: correctos')

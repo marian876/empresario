@@ -4,6 +4,7 @@ namespace BusinessTycoon;
 use DomainException;
 require_once __DIR__.'/BakeryClock.php';
 require_once __DIR__.'/PrintLevel.php';
+require_once __DIR__.'/ShopSimulation.php';
 
 /** Un único reloj para la ciudad; las operaciones se sincronizan bajo el bloqueo de partida. */
 final class CityClock
@@ -71,6 +72,11 @@ final class CityClock
         if(self::onboarding($session))throw new DomainException('Primero comenzá la partida.');
         if($minutes<0)throw new DomainException('Tiempo inválido.');self::apply($session,$game,$minutes,false);
     }
+    /** Quien prepara y atiende vuelve solo al mostrador cuando la tanda está lista. */
+    private static function returnToCounter(array &$session,float $at):void {
+        if(($session['city_clock']['timeline_version']??0)!==2||($session['staff']??null)!=='shared')return;
+        if(ShopSimulation::location($session['worker']??null,$at)==='bakery')ShopSimulation::move($session,'shop',$at);
+    }
     private static function apply(array &$session,EconomicEngine $game,float $delta,bool $progressPrinting):void {
         $session['city_clock']['minutes']+=$delta;
         if(isset($session['printing']))PrintLevel::advanceMinutes($session['printing'],$delta,$progressPrinting);
@@ -78,6 +84,7 @@ final class CityClock
             if(isset($session['bakery_paused_at'])){$session['bakery_job']['start_at']+=$delta;$session['bakery_job']['finish_at']+=$delta;}
             elseif($session['city_clock']['minutes'] >= $session['bakery_job']['finish_at']){
                 $job=$session['bakery_job'];$game->finishProduction('finish-'.$job['id'],$job['id']);$session['bakery_last_job']=$job;unset($session['bakery_job']);
+                self::returnToCounter($session,(float)$job['finish_at']/10);
             }
         }
         self::mirror($session);

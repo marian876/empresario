@@ -3,7 +3,9 @@
 import * as THREE from './vendor/three.module.js';
 import {Sculpture,blob,color,paints} from './film-look.mjs?v=1';
 
-const boneNames=['left','right','armL','armR','shinL','shinR','elbowL','elbowR','handL','handR','head','eyeL','eyeR'];
+const boneNames=['pelvis','chest','left','right','armL','armR','shinL','shinR','footL','footR','elbowL','elbowR','handL','handR','head','eyeL','eyeR'];
+// Medidas de la pierna: con ellas se calcula cuánto dobla cada rodilla para que el pie apoye donde debe.
+const HIP=.74,THIGH=.33,SHIN=.31,ANKLE=.10;
 const castCache=new Map();
 const mirrorBindings=new WeakMap();
 const mix=(a,b,t)=>color(a).lerp(color(b),t);
@@ -177,18 +179,21 @@ const BUILDS=[{w:1,belly:0},{w:.88,belly:-.012},{w:1.16,belly:.045}];
 function sculpt(look){
     const {shirt='#748677',skin='#c88e6d',pants='#536264',hair='#563420',eyes='#725034',style='sidePart',apron=false,outerwear='shirt',reverse=1,headWidth=1}=look;
     const seed=[...shirt+hair].reduce((n,ch)=>n+ch.charCodeAt(0),0),build=BUILDS[seed%3],group=new THREE.Group();
+    const bone=(name,parent,x,y,z)=>{const b=new THREE.Group();b.name=name;b.position.set(x,y,z);parent.add(b);return b;};
+    // La cadera lleva las piernas; el pecho gira aparte y lleva brazos y cabeza.
+    const pelvis=bone('pelvis',group,0,HIP,0),chest=bone('chest',pelvis,0,.06,0),onHips=[0,-HIP,0],onChest=[0,-HIP-.06,0];
     // Colores más vivos y piel más luminosa que las fotos: así respira el dibujo animado.
     const vivid=(value,s,l)=>{const c=color(value),h={};c.getHSL(h);return c.setHSL(h.h,Math.min(1,h.s*s),THREE.MathUtils.clamp(h.l*l,.03,.72));};
     const cloth=vivid(shirt,1.7,1.5),denim=vivid(pants,1.7,1.35),flesh=vivid(skin,1.0,1.27),eyeTone=vivid(eyes,1.35,1.9);
     const clothLight=mix(cloth,'#ffffff',.24),clothDark=tint(cloth,.72);
-    const named=(art,name,parent=group)=>{for(const m of art.meshes()){m.name=name;m.receiveShadow=false;parent.add(m);}};
+    const named=(art,name,parent,at=[0,0,0])=>{for(const m of art.meshes()){m.name=name;m.position.set(...at);parent.add(m);}};
 
     const profile=[[.74,.135,.105],[.79,.172*build.w,.128+build.belly],[.90,.176*build.w,.136+build.belly],[1.02,.172*build.w,.132+build.belly*.5],[1.13,.176*build.w,.120],[1.20,.150,.104],[1.25,.095,.082],[1.28,.068,.066]];
     const depth=(x,y)=>sample(profile,y,2)*Math.sqrt(Math.max(0,1-(x/sample(profile,y,1))**2));
-    const hips=new Sculpture().add(oval(.165*build.w,.115,.125+build.belly*.6),denim,0,.76,0);named(hips,'hips');
-    const torso=new Sculpture().add(turned(profile,18,26),cloth,0,0,0,{top:clothLight});
+    const hips=new Sculpture().add(oval(.165*build.w,.115,.125+build.belly*.6),denim,0,.76,0);named(hips,'hips',pelvis,onHips);
+    const torso=new Sculpture().add(turned(profile,18,26),cloth);
     torso.add(new THREE.TorusGeometry(1,.13,8,28).rotateX(Math.PI/2).scale(.165*build.w,.13,.125+build.belly),clothDark,0,.785,0);
-    named(torso,'torso');
+    named(torso,'torso',chest,onChest);
     const body=new Sculpture(),edge=(x,y,out=.008)=>[x,y,depth(x,y)+out];
     body.add(new THREE.CylinderGeometry(.058,.068,.13,16),flesh,0,1.30,0,{paint:'satin'});
     if(outerwear==='jacket'&&!apron){
@@ -222,37 +227,40 @@ function sculpt(look){
         for(const s of [-1,1])body.add(oval(.017,.017,.008,1),'#ff6b6b',s*.013,1.045,depth(0,1.045)+.024);
         body.add(oval(.017,.024,.008,1),'#ff6b6b',0,1.027,depth(0,1.027)+.024);
     }
-    body.meshes().forEach(m=>group.add(m));
+    body.meshes().forEach(m=>{m.position.set(...onChest);chest.add(m);});
 
     for(const s of [-1,1]){
-        const leg=new THREE.Group();leg.name=s<0?'left':'right';leg.position.set(s*.083*build.w,.74,0);group.add(leg);
-        const thigh=new Sculpture().add(turned([[-.38,.056,.060],[-.30,.064,.066],[-.12,.076,.080],[.02,.080,.086],[.06,.05,.06]],9,14),denim);
+        const L=s<0?'L':'R',leg=bone(s<0?'left':'right',pelvis,s*.083*build.w,0,0);
+        // Muslo y pantorrilla terminan en la misma medida redonda: la rodilla se dobla sin cortarse.
+        const thigh=new Sculpture().add(turned([[-THIGH,.062,.066],[-.24,.066,.071],[-.10,.077,.082],[.02,.080,.086],[.06,.05,.06]],9,16),denim).add(blob(1,2).scale(.0625,.064,.067),denim,0,-THIGH,0);
         thigh.meshes().forEach(m=>leg.add(m));
-        const shin=new THREE.Group();shin.name=s<0?'shinL':'shinR';shin.position.set(0,-.36,0);leg.add(shin);
-        const low=new Sculpture().add(turned([[-.255,.062,.064],[-.2,.056,.058],[-.05,.056,.060],[.03,.045,.05]],7,14),denim);
-        low.add(new THREE.TorusGeometry(.057,.016,7,16).rotateX(Math.PI/2),mix(denim,'#ffffff',.35),0,-.245,0);
-        const shoe=seed%2?'#ff7058':'#3fa7d6';
-        low.add(oval(.076,.066,.10),shoe,0,-.312,.005,{top:mix(shoe,'#ffffff',.25)}).add(oval(.080,.058,.095),shoe,0,-.322,.085);
-        low.add(oval(.060,.030,.05,1),'#ffffff',0,-.318,.140);
-        for(const z of [.045,.075])low.add(new THREE.CapsuleGeometry(.008,.055,2,6).rotateZ(Math.PI/2),'#ffffff',0,-.268-(z-.045)*.35,z);
+        const shin=bone('shin'+L,leg,0,-THIGH,0),low=new Sculpture().add(turned([[-.275,.060,.062],[-.20,.056,.060],[-.09,.061,.068],[0,.062,.066],[.03,.045,.05]],9,16),denim);
+        low.add(new THREE.TorusGeometry(.055,.016,7,16).rotateX(Math.PI/2),mix(denim,'#ffffff',.35),0,-.262,0);
+        low.add(new THREE.CylinderGeometry(.036,.038,.07,10),'#fff6e4',0,-.29,0);
         low.meshes().forEach(m=>shin.add(m));
-        named(new Sculpture().add(oval(.088,.022,.145),'#fff6e4',0,-.350,.048),'sole',shin);
+        const foot=bone('foot'+L,shin,0,-SHIN,0),shoe=seed%2?'#ff7058':'#3fa7d6',boot=new Sculpture();
+        boot.add(oval(.070,.062,.088),shoe,0,-.030,-.004,{top:mix(shoe,'#ffffff',.25)}).add(oval(.078,.050,.095),shoe,0,-.042,.080);
+        boot.add(oval(.060,.030,.05,1),'#ffffff',0,-.038,.136);
+        for(const z of [.045,.075])boot.add(new THREE.CapsuleGeometry(.008,.055,2,6).rotateZ(Math.PI/2),'#ffffff',0,.012-(z-.045)*.35,z);
+        boot.meshes().forEach(m=>foot.add(m));
+        named(new Sculpture().add(oval(.086,.022,.145),'#fff6e4',0,-.070,.046),'sole',foot);
 
-        const arm=new THREE.Group();arm.name=s<0?'armL':'armR';arm.position.set(s*.168*build.w,1.165,0);group.add(arm);
-        const sleeve=new Sculpture().add(turned([[-.215,.046,.049],[-.19,.056,.058],[-.10,.056,.060],[-.02,.062,.068],[.035,.045,.052],[.055,.01,.012]],10,16),cloth,s*.012,0,0,{top:clothLight,rz:s*.05});
+        const arm=bone('arm'+L,chest,s*.172*build.w,1.165-HIP-.06,0),bare=apron||outerwear==='shirt';
+        const sleeve=new Sculpture().add(turned([[-.20,.047,.049],[-.15,.050,.053],[-.07,.056,.060],[0,.060,.066],[.04,.045,.052],[.058,.01,.012]],10,16),cloth);
+        sleeve.add(blob(1,2).scale(.047,.049,.049),bare?flesh:cloth,0,-.20,0,{paint:bare?'satin':'soft'});
+        if(bare)sleeve.add(new THREE.TorusGeometry(.048,.012,7,16).rotateX(Math.PI/2),clothDark,0,-.165,0);
         sleeve.meshes().forEach(m=>arm.add(m));
-        const elbow=new THREE.Group();elbow.name=s<0?'elbowL':'elbowR';elbow.position.set(s*.026,-.20,0);arm.add(elbow);
-        const bare=apron||outerwear==='shirt',fore=new Sculpture();
-        fore.add(turned([[-.19,.032,.032],[-.10,.040,.041],[-.01,.043,.045],[.03,.03,.03]],7,14),bare?flesh:cloth,0,0,0,{paint:bare?'satin':'soft'});
-        fore.add(new THREE.TorusGeometry(bare?.045:.036,.014,7,16).rotateX(Math.PI/2),clothDark,0,bare?-.018:-.172,0);
+        const elbow=bone('elbow'+L,arm,0,-.20,0),fore=new Sculpture();
+        fore.add(turned([[-.19,.031,.031],[-.10,.040,.041],[0,.046,.048],[.03,.03,.03]],7,14),bare?flesh:cloth,0,0,0,{paint:bare?'satin':'soft'});
+        if(!bare)fore.add(new THREE.TorusGeometry(.036,.014,7,16).rotateX(Math.PI/2),clothDark,0,-.172,0);
         fore.meshes().forEach(m=>elbow.add(m));
-        const hand=new THREE.Group();hand.name=s<0?'handL':'handR';hand.position.set(0,-.20,0);elbow.add(hand);
-        const palm=new Sculpture().add(oval(.041,.046,.030),flesh,0,-.018,0,{paint:'satin'});
-        for(let i=0;i<3;i++)palm.add(new THREE.CapsuleGeometry(.0145,.036,3,8),flesh,(i-1)*.026,-.066+Math.abs(i-1)*.006,.006,{rz:(i-1)*.12,rx:-.2,paint:'satin'});
-        palm.add(new THREE.CapsuleGeometry(.0145,.030,3,8),flesh,-s*.042,-.026,.016,{rz:-s*.75,paint:'satin'});
+        const hand=bone('hand'+L,elbow,0,-.20,0);
+        const palm=new Sculpture().add(oval(.030,.046,.041),flesh,0,-.018,0,{paint:'satin'});
+        for(let i=0;i<3;i++)palm.add(new THREE.CapsuleGeometry(.0145,.036,3,8),flesh,-s*.006,-.066+Math.abs(i-1)*.006,(i-1)*.026,{rz:-s*.22,paint:'satin'});
+        palm.add(new THREE.CapsuleGeometry(.0145,.030,3,8),flesh,-s*.016,-.026,.042,{rx:-.75,paint:'satin'});
         palm.meshes().forEach(m=>hand.add(m));
     }
-    const head=new THREE.Group();head.name='head';head.position.set(0,1.285,.012);head.scale.set(1.08*headWidth,1.08,1.08);group.add(head);
+    const head=new THREE.Group();head.name='head';head.position.set(0,1.285-HIP-.06,.012);head.scale.set(1.08*headWidth,1.08,1.08);chest.add(head);
     face(head,{skin:flesh,hair,eyes:eyeTone,style,smile:apron||seed%2===0});
     hairdo(head,{hair:vivid(hair,1.15,1.15),style,reverse});
     group.traverse(m=>{if(m.isMesh)m.receiveShadow=false;});
@@ -271,28 +279,64 @@ export function createPerson(target,look={}) {
     return person;
 }
 
-export function posePerson(person,time,stride=0,attention=0) {
-    const {rig,phase,serving}=person;
-    const wave=Math.sin(time*8+phase);
-    const walking=stride>.01;
-    rig.left.rotation.x=wave*.31*stride;
-    rig.right.rotation.x=-wave*.31*stride;
-    rig.shinL.rotation.x=Math.max(0,-wave)*.29*stride;
-    rig.shinR.rotation.x=Math.max(0,wave)*.29*stride;
-    rig.armL.rotation.x=-wave*.20*stride-(serving&&!walking?.26:0);
-    rig.armR.rotation.x=wave*.20*stride-(serving&&!walking?.36:0);
-    rig.armL.rotation.z=serving&&!walking?.16:-.075;
-    rig.armR.rotation.z=serving&&!walking?-.18:.075;
-    rig.elbowL.rotation.x=-(walking?.13:serving?1.15:.10);
-    rig.elbowR.rotation.x=-(walking?.16:serving?1.12:.13);
-    rig.elbowL.rotation.y=serving&&!walking?.46:0;
-    rig.elbowR.rotation.y=serving&&!walking?-.46:0;
-    rig.handL.rotation.x=rig.handR.rotation.x=serving&&!walking?-.10:0;
-    rig.head.rotation.y=attention+Math.sin(time*.95+phase)*.035;
-    rig.head.rotation.x=Math.sin(time*1.6+phase)*.019;
-    rig.head.rotation.z=Math.sin(time*1.04+phase)*.024;
-    const clock=(time+phase*.23+.6)%4.7;
-    const blink=clock<.16?1-.94*Math.sin(Math.PI*clock/.16):1;
+/** Ubica el tobillo en (z, y) y resuelve cadera, rodilla y pie. */
+function stand(rig,side,L,z,y,pitch){
+    const down=y-rig.pelvis.position.y,reach=Math.min(Math.hypot(z,down),(THIGH+SHIN)*.998);
+    const acos=v=>Math.acos(THREE.MathUtils.clamp(v,-1,1));
+    const hip=Math.atan2(z,-down)+acos((THIGH**2+reach**2-SHIN**2)/(2*THIGH*reach)),knee=Math.PI-acos((THIGH**2+SHIN**2-reach**2)/(2*THIGH*SHIN));
+    rig[side].rotation.x=-hip;rig['shin'+L].rotation.x=knee;rig['foot'+L].rotation.x=pitch+hip-knee;
+}
+const ease=t=>t*t*(3-2*t);
+/** Recorrido de un pie en una vuelta: apoya el talón, empuja con la punta y vuelve por el aire. */
+function step(cycle,length){
+    const t=cycle-Math.floor(cycle);
+    if(t<.6){
+        const k=t/.6,push=ease(THREE.MathUtils.clamp((k-.62)/.38,0,1));
+        return {z:length*(.5-k),y:ANKLE+.055*push,pitch:-.32*(1-ease(Math.min(1,k/.16)))+.62*push};
+    }
+    const k=(t-.6)/.4;
+    return {z:length*(ease(k)-.5),y:ANKLE+.055*(1-ease(Math.min(1,k*2)))+.105*Math.sin(Math.PI*k)**1.2,pitch:.62*(1-ease(Math.min(1,k*1.5)))-.32*ease(THREE.MathUtils.clamp((k-.5)*2,0,1))};
+}
+
+/** Camina según lo que avanza de verdad, para que los pies no patinen. «greet» saluda con la mano. */
+export function posePerson(person,time,stride=0,attention=0,greet=false){
+    const {rig,phase,serving}=person,p=person.group.position,last=person.motion;
+    const dt=last?THREE.MathUtils.clamp(time-last.time,0,.1):0;
+    const m=person.motion??={cycle:phase*.37,walk:stride>.01?1:0,speed:1,wave:0,x:p.x,z:p.z};
+    const moved=Math.hypot(p.x-m.x,p.z-m.z),target=stride>.01?1:0;
+    if(dt>0){
+        const pace=moved>1e-4&&moved<1?moved/dt:0;
+        if(target&&pace)m.speed+=(Math.min(pace,4)-m.speed)*Math.min(1,dt*8);
+        m.walk+=(target-m.walk)*Math.min(1,dt*9);m.wave+=((greet?1:0)-m.wave)*Math.min(1,dt*7);
+    }
+    const length=THREE.MathUtils.clamp(.30+.17*m.speed,.34,.70);
+    if(m.walk>.03)m.cycle+=Math.min(m.speed/(length/.6),2.7)*dt;
+    Object.assign(m,{time,x:p.x,z:p.z});
+    const w=m.walk,turn=m.cycle*Math.PI*2,idle=1-w,slow=time*1.15+phase*2;
+    const leg=THIGH+SHIN,low=leg-Math.sqrt((leg*.985)**2-(length/2)**2);
+    // La cadera baja al apoyar el talón y sube al pasar sobre la pierna firme.
+    rig.pelvis.position.y=HIP-w*low*(.62+.38*Math.cos(turn*2))-idle*(.010+.004*Math.sin(slow*2));
+    rig.pelvis.position.x=w*.020*Math.sin(turn+.4)+idle*.016*Math.sin(slow*.6);
+    rig.pelvis.rotation.set(0,w*.13*Math.cos(turn),w*.045*Math.sin(turn+.4)+idle*.018*Math.sin(slow*.6),'YXZ');
+    rig.chest.rotation.set(w*.055+idle*.012*Math.sin(slow*2),-w*.26*Math.cos(turn),-w*.06*Math.sin(turn+.4)-idle*.03*Math.sin(slow*.6),'YXZ');
+    for(const [side,L,offset] of [['left','L',0],['right','R',.5]]){
+        const f=step(m.cycle+offset,length*w);
+        stand(rig,side,L,f.z,THREE.MathUtils.lerp(ANKLE,f.y,w),f.pitch*w);
+        rig[side].rotation.z=-rig.pelvis.rotation.z;
+        // El brazo acompaña a la pierna contraria y el codo se cierra al ir hacia adelante.
+        const forward=-Math.cos((m.cycle+offset)*Math.PI*2),s=L==='L'?-1:1,ready=serving?idle:0;
+        rig['arm'+L].rotation.set(-w*(.42*forward+.04)-ready*.34-idle*(1-ready)*.05,0,s*(.13+.03*idle*Math.sin(slow+s)));
+        rig['elbow'+L].rotation.set(-w*(.42+.30*forward)-idle*(ready?1.18:.24),ready?-s*.5*idle:0,0);
+        rig['hand'+L].rotation.set(-.10*w*forward-.06,0,s*.05);
+    }
+    if(m.wave>.01){
+        const k=ease(Math.min(1,m.wave)),arm=rig.armR.rotation,elbow=rig.elbowR.rotation;
+        arm.x*=1-k;arm.z=THREE.MathUtils.lerp(arm.z,2.05,k);elbow.x*=1-k;elbow.z=k*(.72+.30*Math.sin(time*9));
+    }
+    rig.head.rotation.y=attention+w*.12*Math.cos(turn)+idle*.09*Math.sin(slow*.43);
+    rig.head.rotation.x=-w*.045+Math.sin(time*1.6+phase)*.015+w*.02*Math.cos(turn*2);
+    rig.head.rotation.z=idle*.035*Math.sin(slow*.7)+w*.03*Math.sin(turn+.4)+m.wave*.08;
+    const clock=(time+phase*.23+.6)%4.7,blink=clock<.16?1-.94*Math.sin(Math.PI*clock/.16):1;
     rig.eyeL.scale.y=rig.eyeR.scale.y=blink;
 }
 
@@ -306,6 +350,7 @@ export function syncPerson(copy,person) {
     }
     for(const [target,source] of mirrorBindings.get(copy)){
         target.rotation.copy(source.rotation);
+        target.position.copy(source.position);
         target.scale.copy(source.scale);
     }
 }

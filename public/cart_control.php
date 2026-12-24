@@ -24,3 +24,13 @@ function cartControl(array $rows,string $place,string $action,string $type,strin
     if($lines&&$extraField==='')return $html;
     return $html.'<form method="post">'.$hidden.'<input type="hidden" name="choice" value="'.$h($id).'">'.$extraField.'<button name="action" value="'.$h($action).'">Agregar al carrito</button></form>';
 }
+
+/** Barra fija al pie de las tiendas: total del carrito y pago, sin salir del local. */
+function cartBar(array $rows,int $balance,string $place): string
+{
+    if(!$rows)return '';
+    $total=array_sum(array_column($rows,'subtotal'));$money='G. '.number_format($total,0,',','.');$short=$total>$balance;
+    return '<form method="post" class="pay-bar"><input type="hidden" name="place" value="'.htmlspecialchars($place,ENT_QUOTES,'UTF-8').'"><input type="hidden" name="nonce" value="'.bin2hex(random_bytes(16)).'">'
+        .'<span>Total del carrito <b>'.$money.'</b>'.($short?'<small role="status">No te alcanza: tenés G. '.number_format($balance,0,',','.').'. Quitá algún producto.</small>':'').'</span>'
+        .'<button name="action" value="cart_checkout"'.($short?' disabled':'').'>Pagar '.$money.'</button></form>';
+}

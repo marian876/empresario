@@ -130,15 +130,26 @@ final class EconomicEngine
         }, $activityId);
     }
 
-    public function produce(string $requestId, string $product, int $quantity, array $materials, int $indirect, ?string $activityId = null, int $labor = 0, bool $pending = false, array $preparation = [], ?string $depreciatedAsset = null, array $equipmentAssets = []): array
+    /** Registra el uso de un equipo en una o más tandas y devuelve la depreciación total. */
+    private function wearAsset(array &$asset,int $life,int $batches): int
+    {
+        $total=0;
+        for($i=0;$i<$batches;$i++){
+            $quote=OvenDepreciation::quote($asset,$life);$total=$this->add($total,$quote['amount']);
+            $asset['depreciation']=['batches'=>$quote['used']+1,'accumulated'=>$quote['accumulated']+$quote['amount'],'life'=>$quote['life']];
+        }
+        return $total;
+    }
+
+    public function produce(string $requestId, string $product, int $quantity, array $materials, int $indirect, ?string $activityId = null, int $labor = 0, bool $pending = false, array $preparation = [], ?string $depreciatedAsset = null, array $equipmentAssets = [], int $batches = 1): array
     {
         $this->positive($quantity);
-        if (trim($product) === '' || !$materials || $indirect < 0 || $labor < 0) throw new DomainException('Datos de producción inválidos.');
+        if (trim($product) === '' || !$materials || $indirect < 0 || $labor < 0 || $batches < 1) throw new DomainException('Datos de producción inválidos.');
         foreach ($materials as $name => $amount) if (!is_string($name) || $name === '' || !is_int($amount) || $amount <= 0) throw new DomainException('Consumo inválido.');
         $inputs=compact('product', 'quantity', 'materials', 'indirect');
         if($labor>0)$inputs['labor']=$labor; // Conserva la firma de operaciones anteriores.
-        if($pending)$inputs['pending']=true;if($preparation)$inputs['preparation']=$preparation;if($depreciatedAsset!==null)$inputs['depreciated_asset']=$depreciatedAsset;if($equipmentAssets)$inputs['depreciated_equipment']=$equipmentAssets;
-        return $this->execute($requestId, 'production', $inputs, function (&$s) use ($requestId, $product, $quantity, $materials, $indirect, $labor, $pending, $preparation, $depreciatedAsset, $equipmentAssets) {
+        if($pending)$inputs['pending']=true;if($preparation)$inputs['preparation']=$preparation;if($depreciatedAsset!==null)$inputs['depreciated_asset']=$depreciatedAsset;if($equipmentAssets)$inputs['depreciated_equipment']=$equipmentAssets;if($batches>1)$inputs['batches']=$batches;
+        return $this->execute($requestId, 'production', $inputs, function (&$s) use ($requestId, $product, $quantity, $materials, $indirect, $labor, $pending, $preparation, $depreciatedAsset, $equipmentAssets, $batches) {
             $direct = 0; $consumed = [];
             foreach ($materials as $name => $amount) {
                 $stock = $s['materials'][$name] ?? null;
@@ -151,17 +162,14 @@ final class EconomicEngine
             if($depreciatedAsset!==null){
                 $assetIndex=null;foreach($s['assets'] as $i=>$asset)if($asset['asset']===$depreciatedAsset){$assetIndex=$i;break;}
                 if($assetIndex===null)throw new DomainException('Falta el horno para calcular su depreciación.');
-                $quote=OvenDepreciation::quote($s['assets'][$assetIndex]);$depreciation=$quote['amount'];
-                $s['assets'][$assetIndex]['depreciation']=['batches'=>$quote['used']+1,'accumulated'=>$quote['accumulated']+$depreciation,'life'=>$quote['life']];
+                $depreciation=$this->wearAsset($s['assets'][$assetIndex],OvenDepreciation::LIFE_BATCHES,$batches);
             }
             $equipmentDepreciation=0;$equipmentDetails=[];
             foreach($equipmentAssets as $name=>$life){
                 if(!is_string($name)||!is_int($life)||$life<=0||$name===$depreciatedAsset)throw new DomainException('Datos de depreciación inválidos.');
                 $assetIndex=null;foreach($s['assets'] as $i=>$asset)if($asset['asset']===$name){$assetIndex=$i;break;}
                 if($assetIndex===null)throw new DomainException('Falta el equipo para calcular su depreciación: '.$name);
-                $quote=OvenDepreciation::quote($s['assets'][$assetIndex],$life);
-                $equipmentDetails[$name]=$quote['amount'];$equipmentDepreciation=$this->add($equipmentDepreciation,$quote['amount']);
-                $s['assets'][$assetIndex]['depreciation']=['batches'=>$quote['used']+1,'accumulated'=>$quote['accumulated']+$quote['amount'],'life'=>$quote['life']];
+                $equipmentDetails[$name]=$this->wearAsset($s['assets'][$assetIndex],$life,$batches);$equipmentDepreciation=$this->add($equipmentDepreciation,$equipmentDetails[$name]);
             }
             $cashCost=$this->add($indirect,$labor);
             if ($s['cash'] < $cashCost) throw new DomainException('Saldo insuficiente para los costos adicionales y la mano de obra de elaboración.');

@@ -1,7 +1,7 @@
 // Compañeros del grupo que están jugando ahora: se los ve en la calle, entrando a los
 // locales y esperando en la fila. El servidor informa posiciones; acá se suaviza el camino.
 import * as THREE from './vendor/three.module.js';
-import {createPerson,posePerson} from './neighborhood-people.mjs?v=personajes-1';
+import {createPerson,posePerson} from './neighborhood-people.mjs?v=pelicula-2';
 
 const LOOKS=[
   {shirt:'#3f7f8f',pants:'#3c4757',skin:'#c08c6b',hair:'#3d2c25',style:'sidePart',outerwear:'satchel'},
