@@ -4,7 +4,8 @@ import {projectPrintInventory} from './print_inventory.mjs?v=20261217-inventario
 import {applyFoodInventory,projectFoodInventory} from './food_inventory.mjs?v=20261219-equipos-reloj2';
 import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetationClearOfBuildings} from './physics.mjs?v=locales-1';
 import {streetArchitecture,streetCar} from './street-art.mjs?v=calle-1';
-import {interiorFittings,kitchenDisplay} from './interior-art.mjs?v=locales-1';
+import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=cocina-1';
+import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=personajes-1';
 
 const canvas = document.querySelector('#world');
@@ -435,9 +436,17 @@ const foodSigns={};
 function foodSign(place){
   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=place==='bakery'?640:320;
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+  foodSigns[place]={canvas,texture};
+  if(place==='bakery'){
+    const inventory=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.02),new THREE.MeshBasicMaterial({map:texture}));
+    inventory.position.set(3.46,2.55,-1.53);
+    inventory.rotation.y=-Math.PI/2;
+    return inventory;
+  }
   const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:true}));
-  sprite.position.set(place==='bakery'?2.35:2.5,place==='bakery'?2.8:1.95,place==='bakery'?7.45:4.55);
-  sprite.scale.set(place==='bakery'?2:1.5,place==='bakery'?1.25:.47,1);foodSigns[place]={canvas,texture};return sprite;
+  sprite.position.set(2.5,1.95,4.55);
+  sprite.scale.set(1.5,.47,1);
+  return sprite;
 }
 const bakeryWorker={shirt:'#a47150',skin:'#bb835e',hair:'#553421',eyes:'#623822',style:'bun',apron:true,phase:2.4};
 const clerkLooks={
@@ -451,7 +460,7 @@ const clerkLooks={
   accessories:{shirt:'#98664c',skin:'#d5a183',hair:'#815136',eyes:'#51634b',style:'waves',apron:true,phase:5.2}
 };
 function makeInterior(shop){
-  const kind=shop.kind||shop.place,isPrintShop=!!shop.kind;
+  const kind=shop.kind||shop.place,isPrintShop=!!shop.kind,isKitchen=shop.place==='bakery';
   scene=new THREE.Scene();scene.background=streetScene.background.clone();
   const fittings=interiorFittings({place:shop.place,scene,box,cylinder,wood:timberMap,plaster:plasterMap});
   const {shelf,darkwood,paint:trim}=fittings;
@@ -469,14 +478,17 @@ function makeInterior(shop){
   box(0,4.04,-6,1.48,1.92,.2,trim);
   const doorway=new THREE.Group();doorway.position.set(0,0,-6);scene.add(doorway);shop.interiorDoor=createShopDoor(doorway);
   const contentsStart=scene.children.length;
-  fittings.counter();
-  fittings.runner();
+  if(isKitchen)kitchenFixtures({scene,box,cylinder,wood:timberMap,plaster:plasterMap});
+  else{
+    fittings.counter();
+    fittings.runner();
+    fittings.decoration();
+  }
   fittings.lights();
-  fittings.decoration();
   const packageMaterials={harina:material('#eee1c4'),azucar:material('#dce8d6'),manteca:material('#e6ba68'),cookie:material('#b87546'),metal:material('#a7b5b1',{metalness:.45,roughness:.35}),paper:material('#f3e6cd'),dark:material('#4e4031'),biscuit:material('#d5a05d')};
   const labels={};
   function labelTexture(text){if(labels[text])return labels[text];const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#fbf2d7';g.fillRect(0,0,256,128);g.strokeStyle='#bb9a66';g.lineWidth=5;g.strokeRect(5,5,246,118);g.fillStyle='#2d4c38';g.font='bold 27px system-ui';g.textAlign='center';const lines=text.split('|');g.fillText(lines[0],128,lines.length>1?53:78);if(lines[1]){g.font='20px system-ui';g.fillText(lines[1],128,91);}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;labels[text]=t;return t;}
-  fittings.plaque(isPrintShop?({printers:['IMPRESORAS 3D','A1 mini · A1 · A2L','Compará el volumen'],filaments:['FILAMENTOS','PLA · PETG · colores','Elegí tu material'],workshop:['MI TALLER 3D','Diseñá · imprimí · aprendé','Costos y mantenimiento'],accessories:['ACCESORIOS 3D','Argollas · imanes · AMS','Prepará tu producto']})[shop.place]:({equipment:['EQUIPOS','Hornos · batidoras','Todo para tu cocina'],market:['ALMACÉN','Harina · azúcar · manteca','Ingredientes para elegir'],bakery:['RECETA DEL DÍA','Mezclar · hornear','Prepará 10 paquetes'],shop:['GALLETITAS','Hechas en casa','Elegí tu precio']})[kind]);
+  fittings.plaque(isPrintShop?({printers:['IMPRESORAS 3D','A1 mini · A1 · A2L','Compará el volumen'],filaments:['FILAMENTOS','PLA · PETG · colores','Elegí tu material'],workshop:['MI TALLER 3D','Diseñá · imprimí · aprendé','Costos y mantenimiento'],accessories:['ACCESORIOS 3D','Argollas · imanes · AMS','Prepará tu producto']})[shop.place]:({equipment:['EQUIPOS','Hornos · batidoras','Todo para tu cocina'],market:['ALMACÉN','Harina · azúcar · manteca','Ingredientes para elegir'],bakery:['MI COCINA','Pesá · mezclá · horneá','Prepará tu próxima tanda'],shop:['GALLETITAS','Hechas en casa','Elegí tu precio']})[kind]);
   function packageOnShelf(sx,y,z,text,mat){
     const isButter=text.startsWith('MANTECA'),isCookie=text.startsWith('GALLETITAS');
     if(isButter){
@@ -508,20 +520,18 @@ function makeInterior(shop){
   }
   const {oven:littleOven,mixer,bowl:bowlOnShelf,trays}=isPrintShop?{}:kitchenDisplay(scene);
   if(!isPrintShop){
-  // Expositores propios de cada local, junto a las vidrieras y fuera del paso.
-  for(const sx of [-1,1]){
+  // Expositores de los comercios junto a las vidrieras.
+  if(!isKitchen)for(const sx of [-1,1]){
     const x=sx*3,z=-4.75;fittings.displayPedestal(x);
     if(kind==='equipment'){
       if(sx<0)littleOven(x,1.06,z,Math.PI);else mixer(x,1.06,z,Math.PI);
     }else if(kind==='market'){
       for(let k=-2;k<=2;k++){const jar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.42,16),[packageMaterials.harina,packageMaterials.azucar,packageMaterials.manteca][(k+2)%3]);jar.position.set(x+k*.28,1.3,z);scene.add(jar);}
-    }else if(kind==='bakery'){
-      // Los utensilios propios aparecen únicamente después de comprarlos.
     }else{
       const jar=new THREE.Mesh(new THREE.CylinderGeometry(.23,.22,.55,18),shopWindowGlass);jar.position.set(x,1.4,z);scene.add(jar);box(x,1.7,z,.48,.055,.48,darkwood);
     }
   }
-  for(const sx of [-1,1]){
+  if(!isKitchen)for(const sx of [-1,1]){
     fittings.sideShelves(sx);
     for(let row=0;row<4;row++){
       const y=.65+row*.85;
@@ -532,22 +542,20 @@ function makeInterior(shop){
           else if(item===1)mixer(sx*3.9,y+.08,z,sx<0?Math.PI/2:-Math.PI/2);
           else bowlOnShelf(sx*3.9,y+.08,z);
         }
-        else if(kind==='shop'||kind==='bakery'){}
-        else {const types=[['HARINA','harina'],['AZÚCAR','azucar'],['MANTECA','manteca']];packageOnShelf(sx,y+.055,z,types[item][0]+'|'+(selected?'SELECCIONADA':'BÁSICA'),packageMaterials[types[item][1]]);}
+        else if(kind==='market'){const types=[['HARINA','harina'],['AZÚCAR','azucar'],['MANTECA','manteca']];packageOnShelf(sx,y+.055,z,types[item][0]+'|'+(selected?'SELECCIONADA':'BÁSICA'),packageMaterials[types[item][1]]);}
       }
     }
   }
   if(kind==='equipment'){
     for(const x of [-2.29,2.29])littleOven(x,.28,7.16,Math.PI,true);
     trays(1.07,.42,7.12);
-  }else if(kind==='bakery'){
+  }else if(isKitchen){
     for(const ovenType of ['basic','efficient']){
       const start=scene.children.length;
-      littleOven(-2,.28,7.16,Math.PI,true);
-      const label=new THREE.Mesh(new THREE.PlaneGeometry(.7,.27),new THREE.MeshBasicMaterial({map:labelTexture('HORNO|'+(ovenType==='basic'?'SENCILLO':'EFICIENTE')),side:THREE.DoubleSide}));
-      label.position.set(-2,2.75,6.43);scene.add(label);
+      littleOven(kitchenBaking.x,kitchenBaking.surface,kitchenBaking.z,Math.PI,ovenType==='efficient');
       const group=new THREE.Group();group.name='kitchen-oven-'+ovenType;group.visible=false;
-      for(const object of scene.children.slice(start))group.add(object);scene.add(group);
+      for(const object of scene.children.slice(start))group.add(object);
+      scene.add(group);
     }
   }else{
     for(const x of [-2,2]){
@@ -567,7 +575,7 @@ function makeInterior(shop){
     for(let k=-4;k<=4;k++)addStockPacket(k*.24,1.28,4.78,index++);
   }else if(kind==='bakery'){
     const items=[['harina_basica','HARINA|BÁSICA','harina'],['harina_selecta','HARINA|SELECCIONADA','harina'],['azucar_basica','AZÚCAR|BÁSICA','azucar'],['azucar_selecta','AZÚCAR|SELECCIONADA','azucar'],['manteca_basica','MANTECA|BÁSICA','manteca'],['manteca_selecta','MANTECA|SELECCIONADA','manteca'],['Ingredientes','INGREDIENTES|ANTERIORES','harina']];
-    items.forEach(([id,text,mat],row)=>{const side=row<4?-1:1;for(let k=0;k<10;k++)addIngredientPacket(side,.65+(row%4)*.85,-2.6+k*.9,k,id,text,packageMaterials[mat]);});
+    items.forEach(([id,text,mat],row)=>{const side=row<4?-1:1;for(let k=0;k<10;k++)addIngredientPacket(side,.55+(row%4)*.54,-2.79+k*.64,k,id,text,packageMaterials[mat]);});
   }
   // Cada mostrador exhibe herramientas o productos de su propia actividad.
   if(kind==='equipment'){
@@ -579,16 +587,48 @@ function makeInterior(shop){
       const label=new THREE.Mesh(new THREE.PlaneGeometry(.23,.11),new THREE.MeshBasicMaterial({map:labelTexture(['HARINA','AZÚCAR','MANTECA'][i%3])}));label.position.set(x,1.43,4.67);label.rotation.y=Math.PI;scene.add(label);
     }
     for(const x of [1.55,2.35]){box(x,1.31,4.8,.65,.2,.45,darkwood);for(let k=-1;k<=1;k++)box(x+k*.18,1.45,4.8,.14,.17,.17,packageMaterials.manteca);}
-  }else if(kind==='bakery'){
-    function ownedEquipment(id,draw){const start=scene.children.length;draw();const group=new THREE.Group();group.name='kitchen-equipment-'+id;group.visible=false;for(const object of scene.children.slice(start))group.add(object);scene.add(group);}
-    ownedEquipment('tray',()=>box(-1.9,1.24,4.8,1.15,.06,.58,packageMaterials.metal));
-    ownedEquipment('bowl',()=>bowlOnShelf(1.85,1.18,4.8));
-    ownedEquipment('mixer',()=>mixer(.95,1.2,4.75,Math.PI));
-    ownedEquipment('scale',()=>{box(-.65,1.26,4.8,.55,.12,.4,packageMaterials.metal);box(-.65,1.34,4.8,.32,.025,.27,packageMaterials.paper);});
-    ownedEquipment('spatula',()=>{const h=box(-1.0,1.27,4.68,.04,.04,.42,darkwood);h.rotation.y=.4;box(-1.09,1.27,4.51,.15,.045,.14,packageMaterials.metal);});
-    ownedEquipment('whisk',()=>{box(.1,1.27,4.72,.035,.04,.36,darkwood);const whisk=new THREE.Mesh(new THREE.TorusGeometry(.10,.012,6,14),packageMaterials.metal);whisk.rotation.x=Math.PI/2;whisk.position.set(.1,1.29,4.49);scene.add(whisk);});
-    ownedEquipment('mitts',()=>{box(2.9,1.25,4.78,.22,.08,.28,packageMaterials.cookie);box(3.16,1.25,4.78,.22,.08,.28,packageMaterials.cookie);});
-    ownedEquipment('pot',()=>{const pot=new THREE.Mesh(new THREE.CylinderGeometry(.21,.18,.28,18),packageMaterials.metal);pot.position.set(-2.7,1.34,4.8);scene.add(pot);});
+  }else if(isKitchen){
+    const {x,z,surface:y}=kitchenIsland;
+    function ownedEquipment(id,draw){
+      const start=scene.children.length;
+      draw();
+      const group=new THREE.Group();group.name='kitchen-equipment-'+id;group.visible=false;
+      for(const object of scene.children.slice(start))group.add(object);
+      scene.add(group);
+    }
+    ownedEquipment('tray',()=>{
+      box(x-.36,y+.04,z+.83,.72,.055,.53,packageMaterials.metal);
+      for(const edge of [-.26,.26])box(x-.36,y+.072,z+.83+edge,.73,.06,.026,packageMaterials.metal);
+      for(const edge of [-.35,.35])box(x-.36+edge,y+.072,z+.83,.026,.06,.53,packageMaterials.metal);
+    });
+    ownedEquipment('bowl',()=>bowlOnShelf(x-.52,y+.03,z-.62));
+    ownedEquipment('mixer',()=>mixer(x+.42,y+.02,z+.82,Math.PI));
+    ownedEquipment('scale',()=>{
+      box(x+.37,y+.071,z-.83,.5,.12,.39,packageMaterials.metal);
+      box(x+.37,y+.147,z-.83,.29,.03,.25,packageMaterials.paper);
+      box(x+.37,y+.077,z-1.03,.14,.032,.012,mats.dark);
+    });
+    ownedEquipment('spatula',()=>{
+      const handle=box(x-.38,y+.048,z+.03,.045,.041,.30,darkwood);handle.rotation.y=.34;
+      box(x-.44,y+.047,z-.13,.14,.038,.125,packageMaterials.metal);
+    });
+    ownedEquipment('whisk',()=>{
+      box(x+.39,y+.043,z+.10,.035,.04,.25,darkwood);
+      for(const rotation of [-.45,.45]){
+        const whisk=new THREE.Mesh(new THREE.TorusGeometry(.10,.009,6,18),packageMaterials.metal);
+        whisk.rotation.set(Math.PI/2,rotation,0);whisk.scale.set(.65,1,1);
+        whisk.position.set(x+.39,y+.068,z-.09);scene.add(whisk);
+      }
+    });
+    ownedEquipment('mitts',()=>{
+      for(const dx of [-.45,-.18])box(x+dx,y+.045,z+1.48,.22,.065,.26,packageMaterials.cookie);
+    });
+    ownedEquipment('pot',()=>{
+      const pot=new THREE.Mesh(new THREE.CylinderGeometry(.205,.176,.202,18,1,true),packageMaterials.metal.clone());
+      pot.material.side=THREE.DoubleSide;pot.position.set(x+.46,y+.112,z+1.37);scene.add(pot);
+      cylinder(x+.46,y+.023,z+1.37,.181,.181,.029,packageMaterials.metal);
+      for(const dx of [-.22,.22])box(x+.46+dx,y+.146,z+1.37,.10,.05,.12,mats.dark);
+    });
   }else{
     box(0,1.23,4.78,2.5,.1,.7,darkwood);
     box(0,1.56,4.78,2.4,.55,.6,shopWindowGlass);box(0,1.85,4.78,2.5,.08,.68,darkwood);
@@ -656,12 +696,15 @@ function makeInterior(shop){
   // Cada comercio tiene quien atiende detrás del mostrador.
   const clerk=createPerson(scene,clerkLooks[shop.place]);shop.clerk=clerk;
   clerk.group.name='staff-clerk:'+shop.place;
-  clerk.group.position.set(0,0,6);clerk.group.rotation.y=Math.PI;
+  const [clerkX,clerkZ]=isKitchen?kitchenStaffRoute[0]:[0,6];
+  clerk.group.position.set(clerkX,0,clerkZ);clerk.group.rotation.y=Math.PI;
   if(shop.place==='equipment')clerk.group.scale.setScalar(1.07);
-  box(-2.7,1.22,4.8,.55,.08,.36,material('#ded6c5'));
-  box(-2.7,1.48,4.95,.5,.42,.08,mats.dark);
-  const screen=box(-2.7,1.48,4.89,.41,.3,.015,mats.glass);screen.rotation.y=.06;
-  box(-2.7,1.2,4.55,.5,.05,.22,darkwood);
+  if(!isKitchen){
+    box(-2.7,1.22,4.8,.55,.08,.36,material('#ded6c5'));
+    box(-2.7,1.48,4.95,.5,.42,.08,mats.dark);
+    const screen=box(-2.7,1.48,4.89,.41,.3,.015,mats.glass);screen.rotation.y=.06;
+    box(-2.7,1.2,4.55,.5,.05,.22,darkwood);
+  }
   const built=scene;built.userData.structureEnd=structureEnd;built.userData.contentsStart=contentsStart;scene=streetScene;return built;
 }
 // La vista desde la calle reutiliza los modelos del interior, ajustados al tamaño del edificio.
@@ -716,7 +759,8 @@ function enterLocal(shop){
   shop.interiorDoor.rotation.y=DOOR_ANGLE;shop.door.rotation.y=0;
   document.body.classList.add('in-local');document.querySelector('#exit-interior').hidden=false;
   document.querySelector('.mission h1').textContent=shop.name;
-  document.querySelector('.mission p').textContent='Caminá hasta el mostrador para elegir. Para salir, volvé por la puerta o usá el botón «Salir a la calle».';
+  const destination=shop.place==='bakery'?'la mesa de preparación para cocinar':'el mostrador para elegir';
+  document.querySelector('.mission p').textContent='Caminá hasta '+destination+'. Para salir, volvé por la puerta o usá el botón «Salir a la calle».';
 }
 function exitLocal(){
   const shop=currentShop;keys.clear();if(exteriorView)exteriorView.removeFromParent();scene=streetScene;renderer.shadowMap.needsUpdate=true;Object.assign(position,streetPosition,{yaw:-shop.side*Math.PI/2});
@@ -962,8 +1006,12 @@ function update(dt){
     let s=(keys.has('d')?1:0)-(keys.has('a')?1:0);const mag=Math.hypot(f,s)||1;f/=mag;s/=mag;
     const speed=5*dt, dx=(Math.sin(position.yaw)*f-Math.cos(position.yaw)*s)*speed,dz=(Math.cos(position.yaw)*f+Math.sin(position.yaw)*s)*speed;
     if(currentShop){
-      const nextX=THREE.MathUtils.clamp(position.x+dx,-3.2,3.2),nextZ=THREE.MathUtils.clamp(position.z+dz,-5.3,3.6);
-      const clear=(x,z)=>currentShop.place!=='shop'||!customers.some(c=>c.inside.group.visible&&Math.hypot(x-c.inside.group.position.x,z-c.inside.group.position.z)<.65);
+      const isKitchen=currentShop.place==='bakery';
+      const nextX=THREE.MathUtils.clamp(position.x+dx,-3.2,3.2),nextZ=THREE.MathUtils.clamp(position.z+dz,-5.3,isKitchen?6.48:3.6);
+      const clear=(x,z)=>{
+        if(isKitchen)return !kitchenBlocks(x,z);
+        return currentShop.place!=='shop'||!customers.some(c=>c.inside.group.visible&&Math.hypot(x-c.inside.group.position.x,z-c.inside.group.position.z)<.65);
+      };
       if(clear(nextX,position.z))position.x=nextX;if(clear(position.x,nextZ))position.z=nextZ;
       if(position.z<=-4.8 && Math.abs(position.x)<.6 && dz<0)beginExit();
     }
@@ -982,12 +1030,21 @@ function update(dt){
     }
   }
   camera.position.set(position.x,1.7,position.z);camera.rotation.y=Math.PI+position.yaw;camera.rotation.x=position.pitch;
-  near=currentShop?(position.z>=2.05?currentShop:null):(shops.find(s=>Math.hypot(position.x-s.side*6.1,position.z-s.z)<2.8)||null);
+  const inKitchen=currentShop?.place==='bakery';
+  const atStation=inKitchen?atKitchenIsland(position.x,position.z):position.z>=2.05;
+  near=currentShop?(atStation?currentShop:null):(shops.find(s=>Math.hypot(position.x-s.side*6.1,position.z-s.z)<2.8)||null);
   prompt.hidden=(!near&&!currentShop&&!doorTransition)||!room.hidden;
-  document.querySelector('#enter').hidden=!near||!currentShop;
-  if(doorTransition)document.querySelector('#promptText').textContent='Abriendo la puerta de '+doorTransition.shop.name+'…';
-  else if(near){const allowed=near.kind?currentLevel===2&&level2Enabled:currentLevel===1;document.querySelector('#promptText').textContent=currentShop?(currentShop.place==='workshop'&&position.x< -1.55?'Computadora · Elegir modelo 3D':'Mostrador · '+near.name):(allowed?'Caminá hacia la puerta de '+near.name:'Disponible en el nivel '+(near.kind?'2':'1')+' · cambiá de nivel con N');document.querySelector('#enter').firstChild.textContent='Elegir ';}
-  else if(currentShop)document.querySelector('#promptText').textContent='Caminá hasta el mostrador para elegir';
+  const enterButton=document.querySelector('#enter');
+  const promptText=document.querySelector('#promptText');
+  enterButton.hidden=!near||!currentShop;
+  enterButton.firstChild.textContent=inKitchen?'Preparar tanda ':'Elegir ';
+  if(doorTransition)promptText.textContent='Abriendo la puerta de '+doorTransition.shop.name+'…';
+  else if(inKitchen)promptText.textContent=near?'Mesa de preparación':'Acercate a la mesa de preparación';
+  else if(near){
+    const allowed=near.kind?currentLevel===2&&level2Enabled:currentLevel===1;
+    promptText.textContent=currentShop?(currentShop.place==='workshop'&&position.x< -1.55?'Computadora · Elegir modelo 3D':'Mostrador · '+near.name)
+      :(allowed?'Caminá hacia la puerta de '+near.name:'Disponible en el nivel '+(near.kind?'2':'1')+' · cambiá de nivel con N');
+  }else if(currentShop)promptText.textContent='Caminá hasta el mostrador para elegir';
   updateStaff();
   updateCustomers(dt*Math.min(6,bakerySimRate));
   if(currentShop&&!doorTransition){
@@ -1015,11 +1072,15 @@ function openWorksheet(){if(!room.hidden||doorTransition)return;keys.clear();doc
 function openCart(){if(!room.hidden||doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi carrito';frame.src=currentLevel===2?'printing.php?place=cart&inside=1':'index.php?place=cart&inside=1';room.hidden=false;}
 function openLevels(){if(!room.hidden||doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Elegir nivel';frame.src='levels.php?inside=1';room.hidden=false;}
 function openGroup(){if(!room.hidden||doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Grupo y ranking';frame.src='group.php?inside=1';room.hidden=false;}
-function setClerk(shop,visible,z=6,angle=Math.PI){
-  const person=shop.clerk;person.group.visible=visible;person.group.position.z=z;person.group.rotation.y=angle;
+function setClerk(shop,visible,walking=null){
+  const [stationX,stationZ]=shop.place==='bakery'?kitchenStaffRoute[0]:[0,6];
+  const x=walking?.x??stationX,z=walking?.z??stationZ;
+  const person=shop.clerk;
+  person.group.visible=visible;person.group.position.set(x,0,z);person.group.rotation.y=walking?.angle??Math.PI;
   if(visible){
-    const attention=currentShop===shop&&position.z>-.5?THREE.MathUtils.clamp(Math.atan2(-position.x,z-position.z),-.36,.36):0;
-    posePerson(person,performance.now()/1000,z===6?0:1,attention);
+    const attention=!walking&&currentShop===shop&&position.z<z&&position.z>-.5
+      ?THREE.MathUtils.clamp(Math.atan2(x-position.x,z-position.z),-.36,.36):0;
+    posePerson(person,performance.now()/1000,walking?1:0,attention);
   }
   syncPerson(shop.view.getObjectByName('staff-clerk:'+shop.place),person);
   if(exteriorView)syncPerson(exteriorView.getObjectByName('staff-clerk:'+shop.place),person);
@@ -1027,6 +1088,13 @@ function setClerk(shop,visible,z=6,angle=Math.PI){
 function routePoint(points,t){
   const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));let distance=t*lengths.reduce((a,b)=>a+b,0);
   for(let i=0;i<lengths.length;i++){if(distance<=lengths[i]||i===lengths.length-1){const f=Math.min(1,distance/lengths[i]);return {x:points[i][0]+(points[i+1][0]-points[i][0])*f,z:points[i][1]+(points[i+1][1]-points[i][1])*f,angle:Math.atan2(points[i+1][0]-points[i][0],points[i+1][1]-points[i][1])};}distance-=lengths[i];}
+}
+const salesStaffRoute=[[0,6],[0,-5.8]];
+function staffDoorRoute(shop,t,returning=false){
+  const route=shop.place==='bakery'?kitchenStaffRoute:salesStaffRoute;
+  const point=routePoint(route,returning?1-t:t);
+  if(returning)point.angle+=Math.PI;
+  return point;
 }
 function updateStaff(){
   const bakery=shops.find(s=>s.place==='bakery'),shop=shops.find(s=>s.place==='shop'),workshop=shops.find(s=>s.place==='workshop');
@@ -1039,8 +1107,8 @@ function updateStaff(){
   if(w.to&&w.start<=now&&now<w.end){
     const from=w.from==='bakery'?bakery:shop,to=w.to==='bakery'?bakery:shop,t=(now-w.start)/(w.end-w.start);
     setClerk(bakery,false);setClerk(shop,false);
-    if(t<.25)setClerk(from,true,6-11.8*(t/.25),Math.PI);
-    else if(t>=.75)setClerk(to,true,-5.8+11.8*((t-.75)/.25),0);
+    if(t<.25)setClerk(from,true,staffDoorRoute(from,t/.25));
+    else if(t>=.75)setClerk(to,true,staffDoorRoute(to,(t-.75)/.25,true));
     else{
       const points=[[from.side*7.35,from.z],[from.side*5.1,from.z],[from.side*4.4,from.z+(to.z-from.z)*.3],[to.side*4.4,from.z+(to.z-from.z)*.7],[to.side*5.1,to.z],[to.side*7.35,to.z]];
       const p=routePoint(points,(t-.25)/.5);movingStaff.group.visible=true;movingStaff.group.position.set(p.x,.26,p.z);movingStaff.group.rotation.y=p.angle;

@@ -1,9 +1,10 @@
 import * as THREE from './vendor/three.module.js';
+import {kitchenIsland,kitchenBaking,kitchenWash,kitchenCooling} from './kitchen-layout.mjs?v=cocina-1';
 
 const themes = {
     equipment:  {paint:'#225a52', runner:'#567355', stone:'#dbc5a7', walnut:'#adb1b9'},
     market:     {paint:'#5b6b3b', runner:'#828049', stone:'#e2c9aa', walnut:'#bbb8b5'},
-    bakery:     {paint:'#926048', runner:'#a76f56', stone:'#ccab90', walnut:'#c7b9b4'},
+    bakery:     {paint:'#7d8c72', stone:'#d1bdab', walnut:'#c7b9b4'},
     shop:       {paint:'#315d66', runner:'#6d8b84', stone:'#e5cbb0', walnut:'#b5adb7'},
     printers:   {paint:'#365b61', runner:'#5d7b79', stone:'#d6c7ae', walnut:'#adb0b4'},
     filaments:  {paint:'#40635a', runner:'#71835e', stone:'#dec8ad', walnut:'#b5b3b6'},
@@ -376,4 +377,149 @@ export function kitchenDisplay(scene) {
         }
     }
     return {oven,mixer,bowl,trays};
+}
+
+export function kitchenFixtures({scene,box,cylinder,wood,plaster}) {
+    const steel=surface('#c4cbc0',{
+        envMap:reflectedWindows(),envMapIntensity:.62,metalness:.53,roughness:.40
+    });
+    const rim=surface('#becabe',{
+        envMap:reflectedWindows(),envMapIntensity:.95,metalness:.65,roughness:.30
+    });
+    const recess=surface('#4e6158',{metalness:.45,roughness:.55});
+    const sage=surface('#506b58',{roughness:.81});
+    const cabinetEdge=surface('#72927b',{roughness:.8});
+    const beech=surface('#dfcaa7',{map:wood,bumpMap:wood,bumpScale:.018});
+    const iron=surface('#343d35',{metalness:.32,roughness:.54});
+    const enamel=surface('#eae3d1',{roughness:.61});
+
+    // Ceramic backsplash shared by the oven bay and the wash station.
+    const ceramic=document.createElement('canvas');
+    ceramic.width=480;ceramic.height=288;
+    const ctx=ceramic.getContext('2d');
+    ctx.fillStyle='#b9b4a2';ctx.fillRect(0,0,480,288);
+    for(let row=0;row<6;row++)for(let col=-1;col<5;col++){
+        const x=col*120+(row%2)*60,y=row*48;
+        const tint=242-((col+1)*5+row*3)%8;
+        const glaze=ctx.createLinearGradient(x,y,x,y+48);
+        glaze.addColorStop(0,'#fcf5e6');
+        glaze.addColorStop(.15,`rgb(${tint},${tint-6},${tint-17})`);
+        glaze.addColorStop(.91,`rgb(${tint-4},${tint-11},${tint-21})`);
+        glaze.addColorStop(1,'#d0c8b6');
+        ctx.fillStyle=glaze;ctx.fillRect(x+1,y+1,118,46);
+        ctx.fillStyle='#fffaf044';ctx.fillRect(x+3,y+2,114,2);
+    }
+    const wallTiles=canvasTexture(ceramic);
+    wallTiles.wrapS=wallTiles.wrapT=THREE.RepeatWrapping;
+    wallTiles.repeat.set(3,1.4);
+    wallTiles.anisotropy=wood.anisotropy;
+    const ceramicMaterial=surface('#fffbec',{map:wallTiles,bumpMap:plaster,bumpScale:.008,roughness:.39});
+    box(0,2.03,7.784,9.76,2.04,.066,ceramicMaterial).receiveShadow=true;
+    box(0,1.055,7.728,9.78,.128,.06,sage);
+    box(0,3.054,7.736,9.78,.058,.071,cabinetEdge);
+
+    // Central worktable with storage under the surface and clear aisles on both sides.
+    const {x,z,halfX,halfZ,surface:workHeight}=kitchenIsland;
+    box(x,workHeight-.044,z,2*halfX,.088,2*halfZ,steel).castShadow=true;
+    box(x,workHeight-.057,z-halfZ*.53,2*halfX-.14,.145,halfZ-.19,beech).receiveShadow=true;
+    box(x,workHeight-.057,z+halfZ-.036,2*halfX,.10,.072,rim);
+    for(const side of [-1,1]){
+        for(const end of [-1,1]){
+            const px=x+side*(halfX-.11),pz=z+end*(halfZ-.11);
+            box(px,.55,pz,.096,1.0,.096,steel).castShadow=true;
+            cylinder(px,.037,pz,.062,.073,.073,iron);
+        }
+        box(x+side*(halfX-.11),.26,z,.076,.078,2*halfZ-.23,steel);
+    }
+    box(x,.31,z,2*halfX-.25,.07,2*halfZ-.19,steel).receiveShadow=true;
+    box(x,.66,z+.64,2*halfX-.32,.61,1.75,sage).receiveShadow=true;
+    for(const side of [-1,1]){
+        for(const offset of [-.54,0,.54]){
+            box(x+side*(halfX-.135),.67,z+.64+offset,.052,.50,.48,cabinetEdge);
+            box(x+side*(halfX-.092),.79,z+.64+offset,.070,.04,.24,rim);
+        }
+    }
+    for(const side of [-1,1]){
+        box(side*3.94,.72,-4.26,.08,.30,.68,sage);
+        box(side*3.89,.83,-4.26,.17,.04,.65,rim);
+    }
+
+    // Open pantry: purchased bags are positioned on these four actual shelves.
+    for(const side of [-1,1]){
+        box(side*4.52,1.42,.26,.11,2.66,6.77,sage).receiveShadow=true;
+        for(const y of [.55,1.09,1.63,2.17]){
+            box(side*4.04,y,.26,1.04,.087,6.76,beech).receiveShadow=true;
+            box(side*3.512,y-.016,.26,.055,.090,6.82,steel);
+        }
+        for(const end of [-3.13,3.66]){
+            for(const offset of [-.40,.37])box(side*(4.03+offset),1.36,end,.063,2.69,.065,iron);
+        }
+        box(side*4.05,2.69,.26,1.06,.09,6.85,steel);
+        box(side*4.05,.18,.26,1.07,.15,6.85,sage);
+    }
+
+    // Fixed platform and extractor. The oven itself comes from the student's purchases.
+    const baking=kitchenBaking;
+    box(baking.x,baking.surface-.055,baking.z,2*baking.halfX,.11,2*baking.halfZ,steel).castShadow=true;
+    for(const side of [-1,1])for(const end of [-1,1]){
+        box(baking.x+side*(baking.halfX-.12),.245,baking.z+end*(baking.halfZ-.12),.082,.49,.082,steel);
+    }
+    box(baking.x,.16,baking.z,2*baking.halfX-.22,.058,2*baking.halfZ-.19,recess);
+    const hoodGeometry=new THREE.CylinderGeometry(.50,1.0,.39,4).rotateY(Math.PI*.25).scale(1.91,1,.92);
+    const hood=new THREE.Mesh(hoodGeometry,steel);
+    hood.position.set(baking.x,3.21,7.21);hood.castShadow=true;scene.add(hood);
+    box(baking.x,3.005,7.21,2.72,.10,1.30,rim);
+    box(baking.x,2.952,7.18,2.52,.024,1.09,recess);
+    for(let i=-5;i<=5;i++)box(baking.x+i*.19,2.941,7.18,.031,.019,.88,steel);
+    box(baking.x,3.89,7.59,.57,1.10,.41,steel);
+    box(baking.x+.86,3.008,6.56,.37,.047,.022,iron);
+    for(let i=0;i<3;i++)cylinder(baking.x+.76+i*.09,3.00,6.54,.017,.017,.029,rim).rotation.x=Math.PI/2;
+
+    // A recessed double sink, draining grooves, and a curved faucet.
+    const wash=kitchenWash;
+    box(wash.x,.43,wash.z,2*wash.halfX,.76,2*wash.halfZ,sage).castShadow=true;
+    for(let i=0;i<4;i++){
+        const px=wash.x-1.59+i*1.06;
+        box(px,.56,wash.z-wash.halfZ-.012,.96,.70,.048,cabinetEdge);
+        box(px,.80,wash.z-wash.halfZ-.056,.38,.045,.06,rim);
+    }
+    const rimHeight=wash.surface-.056,sinkX=wash.x+.15;
+    box(wash.x,rimHeight,wash.z-.47,4.35,.108,.25,steel);
+    box(wash.x,rimHeight,wash.z+.445,4.35,.108,.30,steel);
+    box(sinkX-1.56,rimHeight,wash.z,1.48,.108,.69,steel);
+    box(sinkX+1.28,rimHeight,wash.z,1.46,.108,.69,steel);
+    box(sinkX-.135,rimHeight-.135,wash.z,1.46,.025,.67,recess);
+    box(sinkX-.135,rimHeight-.062,wash.z,.047,.150,.665,steel);
+    for(const edgeZ of [wash.z-.316,wash.z+.316])box(sinkX-.135,rimHeight-.062,edgeZ,1.46,.150,.042,steel);
+    for(const bx of [sinkX-.50,sinkX+.23]){
+        const drain=cylinder(bx,rimHeight-.119,wash.z,.07,.07,.022,iron);
+        drain.receiveShadow=true;
+    }
+    for(let i=0;i<7;i++)box(sinkX+1.02+i*.105,wash.surface+.005,wash.z,.023,.012,.48,recess);
+    cylinder(sinkX,rimHeight+.085,wash.z+.49,.072,.086,.061,rim);
+    const faucet=new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sinkX,1.05,wash.z+.49),
+        new THREE.Vector3(sinkX,1.45,wash.z+.49),
+        new THREE.Vector3(sinkX,1.57,wash.z+.33),
+        new THREE.Vector3(sinkX,1.46,wash.z+.16),
+        new THREE.Vector3(sinkX,1.37,wash.z+.145)
+    ]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(faucet,22,.044,12,false),rim));
+    for(const side of [-1,1]){
+        cylinder(sinkX+side*.195,1.10,wash.z+.46,.058,.061,.11,rim);
+        box(sinkX+side*.198,1.165,wash.z+.434,.041,.029,.139,steel);
+    }
+    box(4.48,1.86,7.67,.33,.52,.175,enamel);
+    box(4.48,1.76,7.566,.22,.14,.048,recess);
+
+    const cart=kitchenCooling;
+    for(const side of [-1,1])for(const end of [-1,1]){
+        const px=cart.x+side*(cart.halfX-.07),pz=cart.z+end*(cart.halfZ-.09);
+        box(px,1.05,pz,.052,1.91,.052,steel);
+        cylinder(px,.115,pz,.086,.086,.062,iron).rotation.z=Math.PI/2;
+    }
+    for(const y of [.46,.74,1.02,1.30,1.58,1.86]){
+        for(const side of [-1,1])box(cart.x+side*.414,y,cart.z,.067,.034,1.17,steel);
+    }
+    box(cart.x,1.99,cart.z,1.03,.06,1.23,steel);
 }
