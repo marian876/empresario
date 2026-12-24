@@ -35,3 +35,19 @@ body .world .touch button{background:var(--film-cream);color:var(--film-ink);bor
   body .world .top .player>summary{padding:6px 10px;border-width:2px;border-radius:14px}
   body .world .left-dock{top:142px}
 }
+
+/* Correr y acciones */
+.action-dock{position:absolute;right:18px;bottom:164px;z-index:6;display:grid;gap:14px;justify-items:end}
+body .world .action-dock>button{width:56px;height:56px;padding:0;font-size:25px;line-height:1;border:3px solid #fff;border-radius:20px;background:var(--film-cream);box-shadow:0 5px 0 #e5cfa8,0 12px 22px #4a356045;transition:transform .12s,box-shadow .12s}
+body .world #run-toggle{transform:scaleX(-1)}
+body .world .action-dock>button:is([aria-pressed=true],[aria-expanded=true]){background:#ff9a7c;box-shadow:0 2px 0 #d9573a,0 6px 12px #4a356045}
+.gesture-menu{position:absolute;right:70px;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:var(--film-cream);border:3px solid #fff;border-radius:24px;box-shadow:0 10px 26px #4a356055}
+.gesture-menu[hidden],.gesture-shown[hidden]{display:none}
+body .world .gesture-menu button{display:grid;justify-items:center;gap:2px;min-width:88px;padding:9px 8px;border:0;border-radius:16px;background:#fff;color:var(--film-ink);font-size:13px;font-weight:800;box-shadow:none}
+body .world .gesture-menu button:hover{background:#ffe9c4}
+.gesture-menu span{font-size:27px;line-height:1.1}
+.gesture-shown{position:absolute;left:50%;bottom:26%;z-index:6;margin:0;font-size:72px;line-height:1;pointer-events:none;transform:translateX(-50%);animation:gesture-pop 1.6s ease-out both}
+@keyframes gesture-pop{0%{opacity:0;transform:translate(-50%,40px) scale(.4)}20%{opacity:1;transform:translate(-50%,0) scale(1.15)}75%{opacity:1;transform:translate(-50%,-14px) scale(1)}100%{opacity:0;transform:translate(-50%,-50px) scale(.9)}}
+@media(prefers-reduced-motion:reduce){.gesture-shown{animation:none}}
+.world:has(.room:not([hidden])) :is(.action-dock,.gesture-shown),.world:has(.onboarding:not([hidden])) .action-dock{display:none}
+@media(max-width:850px){.action-dock{bottom:152px;gap:10px}body .world .action-dock>button{width:50px;height:50px}.gesture-menu{right:60px}}

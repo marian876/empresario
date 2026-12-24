@@ -103,3 +103,11 @@ CREATE TABLE IF NOT EXISTS bt_presence (
     KEY bt_presence_class (classroom_id, seen_at),
     CONSTRAINT bt_presence_student_fk FOREIGN KEY (student_id) REFERENCES bt_students(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS bt_gestures (
+    student_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    classroom_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(12) NOT NULL,
+    made_at DOUBLE NOT NULL,
+    KEY bt_gestures_class (classroom_id, made_at),
+    CONSTRAINT bt_gestures_student_fk FOREIGN KEY (student_id) REFERENCES bt_students(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

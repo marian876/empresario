@@ -20,6 +20,17 @@ export function counterSlot(taken){
   return {x:free??0,z:2.6};
 }
 
+export const GESTURE_ICONS={wave:'👋',clap:'👏',cheer:'🎉',dance:'🎵'};
+const icons={};
+function gestureIcon(name){
+  if(!icons[name]){
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const g=canvas.getContext('2d');
+    g.fillStyle='rgba(255,251,230,.96)';g.beginPath();g.arc(64,64,60,0,7);g.fill();g.font='76px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(GESTURE_ICONS[name],64,70);
+    const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;icons[name]=new THREE.SpriteMaterial({map,depthWrite:false});
+  }
+  const sprite=new THREE.Sprite(icons[name]);sprite.scale.set(.42,.42,1);sprite.position.y=2.62;return sprite;
+}
+
 function nameTag(name){
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=88;
   const g=canvas.getContext('2d');
@@ -76,13 +87,17 @@ export function createClassmates({streetScene,interiorScenes,shops}){
         mate.arriveBy=performance.now()+5000;
       }
       Object.assign(mate,{place:item.place,x:item.x,z:item.z,yaw:item.yaw});
+      if(item.gesture&&GESTURE_ICONS[item.gesture.name]&&item.gesture.at!==mate.gestureAt){
+        mate.gestureAt=item.gesture.at;mate.gesture=item.gesture.name;mate.gestureUntil=performance.now()+3200;
+        mate.icon?.removeFromParent();mate.icon=gestureIcon(mate.gesture);mate.person.group.add(mate.icon);
+      }
     }
   }
   /** Cambia la ropa sin mover al compañero de donde está. */
   function dress(mate,id){
     const {key,look}=lookOf(id);if(key===mate.key)return;
     const old=mate.person.group,person=createPerson(old.parent,{...look,phase:id%7});
-    person.group.position.copy(old.position);person.group.rotation.copy(old.rotation);person.group.add(mate.tag);old.removeFromParent();
+    person.group.position.copy(old.position);person.group.rotation.copy(old.rotation);person.group.add(mate.tag);if(mate.icon)person.group.add(mate.icon);old.removeFromParent();
     mate.person=person;mate.key=key;
   }
   let lastUpdate=performance.now();
@@ -100,7 +115,7 @@ export function createClassmates({streetScene,interiorScenes,shops}){
         const dx=goal.x-p.x,dz=goal.z-p.z,distance=Math.hypot(dx,dz);
         if(!step&&distance>14){p.x=goal.x;p.z=goal.z;}
         else if(distance>.04){
-          const pace=Math.min(distance,THREE.MathUtils.clamp(distance*1.4,2.2,6.5)*dt);
+          const pace=Math.min(distance,THREE.MathUtils.clamp(distance*1.4,2.2,9)*dt);
           p.x+=dx/distance*pace;p.z+=dz/distance*pace;group.rotation.y=Math.atan2(dx,dz);moving=true;
         }else if(step){
           mate.path.shift();
@@ -114,7 +129,10 @@ export function createClassmates({streetScene,interiorScenes,shops}){
     }
     near.sort((a,b)=>a.distance-b.distance);
     for(const {mate,distance,moving} of near.slice(0,MAX_VISIBLE)){
-      const size=THREE.MathUtils.clamp(distance/4,.45,1);mate.tag.scale.set(1.15*size,.264*size,1);mate.person.group.visible=true;posePerson(mate.person,performance.now()/1000,moving?1:0);}
+      const size=THREE.MathUtils.clamp(distance/4,.45,1);mate.tag.scale.set(1.15*size,.264*size,1);mate.person.group.visible=true;
+      const acting=mate.gesture&&now<mate.gestureUntil;
+      if(!acting&&mate.icon){mate.icon.removeFromParent();mate.icon=null;mate.gesture='';}
+      posePerson(mate.person,now/1000,moving?1:0,0,acting&&!moving?mate.gesture:'');}
   }
   return {
     sync,update,

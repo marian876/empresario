@@ -138,6 +138,8 @@ Para que el docente pueda desactivar «Reiniciar panadería» en una base MySQL 
 
 Para que los alumnos de un curso se vean en la ciudad y hagan fila en las tiendas, importá una vez `database/009_ciudad_compartida.sql`. Sin ese paso cada alumno juega como antes, sin ver a sus compañeros. El docente puede apagar la ciudad compartida de su curso en **Niveles y panadería**.
 
+Para que los compañeros vean las acciones de cada personaje (saludar, aplaudir, festejar, bailar), importá una vez `database/010_acciones.sql`. Sin ese paso todo lo demás funciona igual. El avatar que elige cada alumno se guarda en su partida y no necesita ninguna importación.
+
 ## Consulta de modelos MakerWorld
 
 El enlace carga los datos públicos del perfil. Para que el modelo 3D se descargue automáticamente, el administrador debe vincular una cuenta Bambu Cloud **una vez** en el servidor. Conectate por SSH, entrá en la carpeta privada que contiene `scripts/` y ejecutá:

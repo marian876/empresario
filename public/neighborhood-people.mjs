@@ -342,57 +342,81 @@ function stand(rig,side,L,z,y,pitch){
     rig[side].rotation.x=-hip;rig['shin'+L].rotation.x=knee;rig['foot'+L].rotation.x=pitch+hip-knee;
 }
 const ease=t=>t*t*(3-2*t);
-/** Recorrido de un pie en una vuelta: apoya el talón, empuja con la punta y vuelve por el aire. */
-function step(cycle,length){
-    const t=cycle-Math.floor(cycle);
-    if(t<.6){
-        const k=t/.6,push=ease(THREE.MathUtils.clamp((k-.62)/.38,0,1));
-        return {z:length*(.5-k),y:ANKLE+.055*push,pitch:-.32*(1-ease(Math.min(1,k/.16)))+.62*push};
+/** Recorrido de un pie en una vuelta. «run» va de 0 (caminar) a 1 (correr: hay un momento sin apoyo). */
+function step(cycle,length,run){
+    const t=cycle-Math.floor(cycle),duty=THREE.MathUtils.lerp(.61,.40,run),lift=THREE.MathUtils.lerp(.045,.07,run);
+    const heel=THREE.MathUtils.lerp(-.30,.10,run),toe=THREE.MathUtils.lerp(.55,.95,run);
+    if(t<duty){
+        const k=t/duty,push=ease(THREE.MathUtils.clamp((k-.55)/.45,0,1));
+        return {z:length*(.5-k),y:ANKLE+lift*push,pitch:heel*(1-ease(Math.min(1,k/.2)))+toe*push};
     }
-    const k=(t-.6)/.4;
-    return {z:length*(ease(k)-.5),y:ANKLE+.055*(1-ease(Math.min(1,k*2)))+.105*Math.sin(Math.PI*k)**1.2,pitch:.62*(1-ease(Math.min(1,k*1.5)))-.32*ease(THREE.MathUtils.clamp((k-.5)*2,0,1))};
+    // En el aire, el pie arranca y llega con la misma velocidad que tiene apoyado: no hay tirones.
+    const k=(t-duty)/(1-duty),slope=-(1-duty)/duty,k2=k*k,k3=k2*k;
+    const z=-.5*(2*k3-3*k2+1)+slope*(k3-2*k2+k)+.5*(3*k2-2*k3)+slope*(k3-k2);
+    return {z:length*z,y:ANKLE+lift*(1-ease(Math.min(1,k*1.6)))+THREE.MathUtils.lerp(.062,.21,run)*Math.sin(Math.PI*k)**1.5,
+        pitch:toe*(1-ease(Math.min(1,k*1.35)))+heel*ease(THREE.MathUtils.clamp((k-.45)/.55,0,1))};
 }
 
-/** Camina según lo que avanza de verdad, para que los pies no patinen. «greet» saluda con la mano. */
-export function posePerson(person,time,stride=0,attention=0,greet=false){
+/** Acciones que puede hacer una persona parada; el servidor acepta estas mismas. */
+export const GESTURES=['wave','clap','cheer','dance'];
+function act(name,rig,time,k){
+    const mix=(joint,axis,value)=>{joint.rotation[axis]=THREE.MathUtils.lerp(joint.rotation[axis],value,k);};
+    if(name==='wave'){
+        mix(rig.armR,'x',0);mix(rig.armR,'z',2.05);mix(rig.elbowR,'x',0);mix(rig.elbowR,'z',.72+.30*Math.sin(time*9));rig.head.rotation.z+=k*.08;
+        return;
+    }
+    const beat=Math.sin(time*(name==='clap'?15:name==='cheer'?8:6.4));
+    for(const [L,s] of [['L',-1],['R',1]]){
+        const arm=rig['arm'+L],elbow=rig['elbow'+L];
+        if(name==='clap'){mix(arm,'x',-.98);mix(arm,'z',-s*(.27+.11*beat));mix(elbow,'x',-.42);mix(elbow,'z',0);}
+        else if(name==='cheer'){mix(arm,'x',-.12);mix(arm,'z',s*(2.55+.16*beat));mix(elbow,'x',-.15);mix(elbow,'z',s*.25);}
+        else{mix(arm,'x',-.75-.45*s*beat);mix(arm,'z',s*.42);mix(elbow,'x',-1.35);mix(elbow,'z',0);}
+    }
+    if(name==='cheer')rig.head.rotation.x-=k*.12;
+    if(name==='dance'){rig.head.rotation.z+=k*.13*beat;rig.chest.rotation.z-=k*.13*beat;rig.chest.rotation.y+=k*.28*beat;}
+}
+
+/** Camina o corre según lo que avanza de verdad, para que los pies no patinen. «gesture» es una de GESTURES. */
+export function posePerson(person,time,stride=0,attention=0,gesture=''){
     const {rig,phase,serving}=person,p=person.group.position,last=person.motion;
     const dt=last?THREE.MathUtils.clamp(time-last.time,0,.1):0;
-    const m=person.motion??={cycle:phase*.37,walk:stride>.01?1:0,speed:1,wave:0,x:p.x,z:p.z};
+    const m=person.motion??={cycle:phase*.37,walk:stride>.01?1:0,speed:1,act:0,name:'',x:p.x,z:p.z};
     const moved=Math.hypot(p.x-m.x,p.z-m.z),target=stride>.01?1:0;
+    if(gesture&&gesture!==m.name&&m.act<.05)m.name=gesture;
     if(dt>0){
         const pace=moved>1e-4&&moved<1?moved/dt:0;
-        if(target&&pace)m.speed+=(Math.min(pace,4)-m.speed)*Math.min(1,dt*8);
-        m.walk+=(target-m.walk)*Math.min(1,dt*9);m.wave+=((greet?1:0)-m.wave)*Math.min(1,dt*7);
+        if(target&&pace)m.speed+=(Math.min(pace,9)-m.speed)*Math.min(1,dt*8);
+        m.walk+=(target-m.walk)*Math.min(1,dt*9);m.act+=((gesture&&gesture===m.name?1:0)-m.act)*Math.min(1,dt*7);
     }
-    const length=THREE.MathUtils.clamp(.30+.17*m.speed,.34,.70);
-    if(m.walk>.03)m.cycle+=Math.min(m.speed/(length/.6),2.7)*dt;
+    const run=THREE.MathUtils.smoothstep(m.speed,4.5,6),duty=THREE.MathUtils.lerp(.61,.40,run);
+    const length=THREE.MathUtils.lerp(THREE.MathUtils.clamp(.27+.15*m.speed,.32,.72),.80,run);
+    if(m.walk>.03)m.cycle+=Math.min(m.speed/(length/duty),3.1)*dt;
     Object.assign(m,{time,x:p.x,z:p.z});
-    const w=m.walk,turn=m.cycle*Math.PI*2,idle=1-w,slow=time*1.15+phase*2;
-    // La cadera va tan alta como permite la pierna que sostiene el peso: esa queda casi estirada y la otra dobla.
-    const feet=[0,.5].map(offset=>step(m.cycle+offset,length)),tall=(THIGH+SHIN)*.993;
-    const [a,b]=feet.map(f=>f.y+Math.sqrt(tall**2-f.z**2)),blend=Math.max(0,.03-Math.abs(a-b))/.03;
-    const high=Math.min(a,b)-blend**2*.0075;
-    rig.pelvis.position.y=THREE.MathUtils.lerp(HIP-.003-.002*Math.sin(slow*2),high,w);
-    rig.pelvis.position.x=w*.020*Math.sin(turn+.4)+idle*.016*Math.sin(slow*.6);
-    rig.pelvis.rotation.set(0,w*.13*Math.cos(turn),w*.045*Math.sin(turn+.4)+idle*.018*Math.sin(slow*.6),'YXZ');
-    rig.chest.rotation.set(w*.055+idle*.012*Math.sin(slow*2),-w*.26*Math.cos(turn),-w*.06*Math.sin(turn+.4)-idle*.03*Math.sin(slow*.6),'YXZ');
+    const w=m.walk,turn=m.cycle*Math.PI*2,idle=1-w,slow=time*1.15+phase*2,k=ease(Math.min(1,m.act))*idle;
+    // La cadera se desliza casi pareja: sube apenas al pasar sobre el pie firme. Solo al correr hay rebote.
+    const leg=THIGH+SHIN,reach=Math.sqrt((leg*.995)**2-(length*.46)**2);
+    const middle=duty/2,glide=Math.cos((m.cycle-middle)*Math.PI*4);
+    const strideHeight=THREE.MathUtils.lerp(ANKLE+Math.max(reach,leg*.90)+.012+.006*glide,HIP-.045-.030*glide,run);
+    const hop=m.name==='cheer'?k*.10*Math.abs(Math.sin(time*8)):0,sway=m.name==='dance'?k*Math.sin(time*6.4):0,dip=m.name==='dance'?k*(.035+.02*Math.cos(time*12.8)):0;
+    rig.pelvis.position.y=THREE.MathUtils.lerp(HIP-.003-.002*Math.sin(slow*2),strideHeight,w)+hop-dip;
+    rig.pelvis.position.x=w*(1-run*.6)*.018*Math.sin(turn+.4)+idle*.016*Math.sin(slow*.6)+sway*.055;
+    rig.pelvis.rotation.set(0,w*(.12+.10*run)*Math.cos(turn),w*.035*Math.sin(turn+.4)+idle*.018*Math.sin(slow*.6)+sway*.09,'YXZ');
+    rig.chest.rotation.set(w*(.045+.20*run)+idle*.012*Math.sin(slow*2),-w*(.22+.18*run)*Math.cos(turn),-w*.045*Math.sin(turn+.4)-idle*.03*Math.sin(slow*.6),'YXZ');
     for(const [side,L,offset] of [['left','L',0],['right','R',.5]]){
-        const f=feet[offset*2];
-        stand(rig,side,L,f.z*w,THREE.MathUtils.lerp(ANKLE,f.y,w),f.pitch*w);
+        const f=step(m.cycle+offset,length,run);
+        stand(rig,side,L,f.z*w,THREE.MathUtils.lerp(ANKLE,f.y,w)+hop,f.pitch*w+hop*3);
         rig[side].rotation.z=-rig.pelvis.rotation.z;
         // El brazo acompaña a la pierna contraria y el codo se cierra al ir hacia adelante.
         const forward=-Math.cos((m.cycle+offset)*Math.PI*2),s=L==='L'?-1:1,ready=serving?idle:0;
-        rig['arm'+L].rotation.set(-w*(.42*forward+.04)-ready*.34-idle*(1-ready)*.05,0,s*(.13+.03*idle*Math.sin(slow+s)));
-        rig['elbow'+L].rotation.set(-w*(.42+.30*forward)-idle*(ready?1.18:.24),ready?-s*.5*idle:0,0);
+        rig['arm'+L].rotation.set(-w*((.38+.42*run)*forward+.04-.12*run)-ready*.34-idle*(1-ready)*.05,0,s*(.13+.03*idle*Math.sin(slow+s)));
+        rig['elbow'+L].rotation.set(-w*(.36+1.05*run+(.24+.20*run)*forward)-idle*(ready?1.18:.24),ready?-s*.5*idle:0,0);
         rig['hand'+L].rotation.set(-.10*w*forward-.06,0,s*.05);
     }
-    if(m.wave>.01){
-        const k=ease(Math.min(1,m.wave)),arm=rig.armR.rotation,elbow=rig.elbowR.rotation;
-        arm.x*=1-k;arm.z=THREE.MathUtils.lerp(arm.z,2.05,k);elbow.x*=1-k;elbow.z=k*(.72+.30*Math.sin(time*9));
-    }
-    rig.head.rotation.y=attention+w*.12*Math.cos(turn)+idle*.09*Math.sin(slow*.43);
-    rig.head.rotation.x=-w*.045+Math.sin(time*1.6+phase)*.015+w*.02*Math.cos(turn*2);
-    rig.head.rotation.z=idle*.035*Math.sin(slow*.7)+w*.03*Math.sin(turn+.4)+m.wave*.08;
+    rig.head.rotation.y=attention+w*.10*Math.cos(turn)+idle*.09*Math.sin(slow*.43);
+    // La cabeza compensa la inclinación del cuerpo y mira al frente.
+    rig.head.rotation.x=-w*(.04+.17*run)+Math.sin(time*1.6+phase)*.015;
+    rig.head.rotation.z=idle*.035*Math.sin(slow*.7)+w*.02*Math.sin(turn+.4);
+    if(k>.01)act(m.name,rig,time,k);
     const clock=(time+phase*.23+.6)%4.7,blink=clock<.16?1-.94*Math.sin(Math.PI*clock/.16):1;
     rig.eyeL.scale.y=rig.eyeR.scale.y=blink;
 }

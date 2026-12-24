@@ -47,7 +47,7 @@ function frame(now){
   const {clientWidth:w,clientHeight:h}=canvas;
   if(w&&h){
     if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio())){renderer.setSize(w,h,false);camera.aspect=w/h;const away=Math.max(4.6,2.9/camera.aspect);camera.position.set(0,1.2,away);camera.lookAt(0,.90,0);camera.updateProjectionMatrix();}
-    turntable.rotation.y=turn;posePerson(person,now/1000,0,0,now<greetUntil);renderer.render(scene,camera);
+    turntable.rotation.y=turn;posePerson(person,now/1000,0,0,now<greetUntil?'wave':'');renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);
 }

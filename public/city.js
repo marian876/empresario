@@ -8,8 +8,8 @@ import {streetArchitecture,streetCar} from './street-art.mjs?v=pelicula-1';
 import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=pelicula-1';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
-import {createClassmates} from './classmates.mjs?v=pelicula-1';
-import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=1';
+import {createClassmates,GESTURE_ICONS} from './classmates.mjs?v=pelicula-2';
+import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=2';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=pelicula-2';
 
 const canvas = document.querySelector('#world');
@@ -345,7 +345,7 @@ function foodSign(place){
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   foodSigns[place]={canvas,texture};
   if(place==='bakery'){
-    const inventory=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.02),new THREE.MeshBasicMaterial({map:texture}));
+    const inventory=new THREE.Mesh(new THREE.PlaneGeometry(1.62,1.02),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
     inventory.position.set(3.46,2.55,-1.53);
     inventory.rotation.y=-Math.PI/2;
     return inventory;
@@ -546,7 +546,7 @@ function makeInterior(shop){
     });
   }else{
     box(0,1.23,4.78,2.5,.1,.7,darkwood);
-    box(0,1.56,4.78,2.4,.55,.6,shopWindowGlass);box(0,1.85,4.78,2.5,.08,.68,darkwood);
+    box(0,1.49,4.78,2.4,.44,.6,shopWindowGlass);box(0,1.735,4.78,2.5,.05,.66,shelf);
   }
   }else{
     // Bobinas y máquinas con volumen real para los nuevos locales del barrio.
@@ -697,6 +697,21 @@ const keys=new Set(), position={x:0,z:-9.5,yaw:0,pitch:0};let near=null, last=pe
 let firstMovement=true;
 function setHelp(show){document.body.classList.toggle('hud-hidden',!show);helpButton.setAttribute('aria-expanded',String(show));helpButton.setAttribute('aria-label',show?'Ocultar ayuda y lugares':'Mostrar ayuda y lugares');helpButton.title=show?'Ocultar ayuda y lugares (H)':'Mostrar ayuda y lugares (H)';}
 setHelp(false);
+// Correr y acciones: los compañeros conectados ven lo mismo desde sus pantallas.
+let running=false,gestureTimer=0,lastGesture=-Infinity;
+const runButton=document.querySelector('#run-toggle'),gestureButton=document.querySelector('#gesture-toggle'),gestureMenu=document.querySelector('#gesture-menu'),gestureShown=document.querySelector('#gesture-shown');
+function setRunning(value){running=value;runButton.setAttribute('aria-pressed',String(value));}
+function showGestures(open){gestureMenu.hidden=!open;gestureButton.setAttribute('aria-expanded',String(open));}
+function doGesture(name){
+  showGestures(false);const now=performance.now();if(introPending||now-lastGesture<900)return;lastGesture=now;
+  gestureShown.hidden=true;gestureShown.textContent=GESTURE_ICONS[name];void gestureShown.offsetWidth;gestureShown.hidden=false;
+  clearTimeout(gestureTimer);gestureTimer=setTimeout(()=>{gestureShown.hidden=true;},1600);
+  shopQueue?.gesture(name);
+  if(!currentShop)for(const [i,p] of pedestrians.entries())if(Math.hypot(p.group.position.x-position.x,p.group.position.z-position.z)<9){p.reply=name;p.replyUntil=now+2600+i*180;}
+}
+runButton.addEventListener('click',()=>setRunning(!running));
+gestureButton.addEventListener('click',()=>showGestures(gestureMenu.hidden));
+gestureMenu.addEventListener('click',event=>{const button=event.target.closest('[data-gesture]');if(button)doGesture(button.dataset.gesture);});
 function onFirstMovement(){if(firstMovement){firstMovement=false;setHelp(false);}}
 helpButton.addEventListener('click',()=>setHelp(document.body.classList.contains('hud-hidden')));
 function blocked(x,z){
@@ -915,10 +930,12 @@ function update(dt){
     const nearPlayer=!currentShop&&overlaps(position.x,position.z,.35,{x:p.group.position.x,z:next,halfX:.65,halfZ:1.25});
     const blockedByPerson=pedestrians.some(other=>other!==p&&pedestrianShouldTurn({x:p.group.position.x,z:next},p.direction,{x:other.group.position.x,z:other.group.position.z}));
     if(blockedByPerson){p.direction*=-1;p.group.rotation.y=p.direction>0?0:Math.PI;}
-    if(!nearPlayer&&!blockedByPerson)p.group.position.z=next;
+    // Si hiciste una acción cerca, los vecinos te la devuelven.
+    const reply=!currentShop&&performance.now()<(p.replyUntil??0)?p.reply:'',still=nearPlayer||reply;
+    if(!still&&!blockedByPerson)p.group.position.z=next;
     // Quien se cruza con vos se detiene, te mira y saluda.
-    let look=0;if(nearPlayer){const a=Math.atan2(position.x-p.group.position.x,position.z-p.group.position.z)-p.group.rotation.y;look=THREE.MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1,1);}
-    posePerson(p,performance.now()/1000,nearPlayer||blockedByPerson?0:.73,look,nearPlayer);
+    let look=0;if(still){const a=Math.atan2(position.x-p.group.position.x,position.z-p.group.position.z)-p.group.rotation.y;look=THREE.MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1,1);}
+    posePerson(p,performance.now()/1000,still||blockedByPerson?0:.73,look,nearPlayer?reply||'wave':reply);
   }
   classmates.update(camera.position,currentShop?.place??'street');
   if(shopQueue?.spot&&currentShop&&!doorTransition){
@@ -931,7 +948,7 @@ function update(dt){
     if(keys.has('arrowleft'))position.yaw+=1.8*dt;if(keys.has('arrowright'))position.yaw-=1.8*dt;
     let f=(keys.has('w')||keys.has('arrowup')?1:0)-(keys.has('s')||keys.has('arrowdown')?1:0);
     let s=(keys.has('d')?1:0)-(keys.has('a')?1:0);const mag=Math.hypot(f,s)||1;f/=mag;s/=mag;
-    const speed=5*dt, dx=(Math.sin(position.yaw)*f-Math.cos(position.yaw)*s)*speed,dz=(Math.cos(position.yaw)*f+Math.sin(position.yaw)*s)*speed;
+    const speed=(running||keys.has('shift')?8.5:4.6)*dt, dx=(Math.sin(position.yaw)*f-Math.cos(position.yaw)*s)*speed,dz=(Math.cos(position.yaw)*f+Math.sin(position.yaw)*s)*speed;
     if(currentShop){
       const isKitchen=currentShop.place==='bakery';
       const nextX=THREE.MathUtils.clamp(position.x+dx,-3.2,3.2),nextZ=THREE.MathUtils.clamp(position.z+dz,-5.3,isKitchen?6.48:3.6);
@@ -1082,9 +1099,9 @@ function updateFoodDisplays(state){
  const inventory=projectFoodInventory(state),signature=JSON.stringify(inventory);if(signature===foodSignature)return;foodSignature=signature;
  for(const root of [interiorScenes.shop,shops.find(s=>s.place==='shop')?.view,interiorScenes.bakery,shops.find(s=>s.place==='bakery')?.view,exteriorView])applyFoodInventory(root,inventory);
  for(const place of ['shop','bakery']){
-   const sign=foodSigns[place];if(!sign)continue;const c=sign.canvas,g=c.getContext('2d');g.fillStyle='#f7efdb';g.fillRect(0,0,c.width,c.height);g.fillStyle='#254d3d';g.textAlign='center';g.font='bold 54px system-ui';
-   if(place==='shop'){g.fillText('GALLETITAS DISPONIBLES',512,95,970);g.font='48px system-ui';g.fillText(inventory.units+' paquetes',512,180,970);if(inventory.units>97){g.font='34px system-ui';g.fillText((inventory.units-97)+' en depósito',512,255,970);}}
-   else {g.fillText('INGREDIENTES EN STOCK',512,80,970);g.font='38px system-ui';const names={harina_basica:'Harina básica',harina_selecta:'Harina seleccionada',azucar_basica:'Azúcar básica',azucar_selecta:'Azúcar seleccionada',manteca_basica:'Manteca básica',manteca_selecta:'Manteca seleccionada',Ingredientes:'Ingredientes anteriores'};Object.entries(names).forEach(([id,name],i)=>g.fillText(name+': '+inventory.materials[id]+(inventory.materials[id]>10?' (resto en depósito)':''),512,155+i*64,970));}
+   const sign=foodSigns[place];if(!sign)continue;const c=sign.canvas,g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);g.fillStyle='#fffaf0';g.strokeStyle='#ff8f70';g.lineWidth=18;g.beginPath();g.roundRect(12,12,c.width-24,c.height-24,64);g.fill();g.stroke();g.fillStyle='#5a3045';g.textAlign='center';g.font=`900 58px ${ROUND_FONT}`;
+   if(place==='shop'){g.fillText('GALLETITAS DISPONIBLES',512,95,970);g.font=`800 52px ${ROUND_FONT}`;g.fillText(inventory.units+' paquetes',512,180,970);if(inventory.units>97){g.font=`700 34px ${ROUND_FONT}`;g.fillText((inventory.units-97)+' en depósito',512,255,970);}}
+   else {g.fillText('INGREDIENTES EN STOCK',512,80,970);g.font=`700 38px ${ROUND_FONT}`;const names={harina_basica:'Harina básica',harina_selecta:'Harina seleccionada',azucar_basica:'Azúcar básica',azucar_selecta:'Azúcar seleccionada',manteca_basica:'Manteca básica',manteca_selecta:'Manteca seleccionada',Ingredientes:'Ingredientes anteriores'};Object.entries(names).forEach(([id,name],i)=>g.fillText(name+': '+inventory.materials[id]+(inventory.materials[id]>10?' (resto en depósito)':''),512,155+i*64,970));}
    sign.texture.needsUpdate=true;
  }
 }
@@ -1165,7 +1182,7 @@ window.addEventListener('message',event=>{
   if(shopQueue.serving)shopQueue.leave();
   room.hidden=true;frame.src='about:blank';if(event.data.type==='business-level-change')location.reload();else refresh();
 });
-window.addEventListener('keydown',e=>{if(!room.hidden)return;const k=e.key.toLowerCase(),movement=['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k);if(introPending){if(movement){e.preventDefault();showIntroduction();}return;}if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','e','h','p','r','n','c','l'].includes(k))e.preventDefault();if(movement)onFirstMovement();if(k==='h'&&!e.repeat)setHelp(document.body.classList.contains('hud-hidden'));if(k==='e'&&!e.repeat){if(surveyNearby())openSurvey();else enter();}if(k==='p'&&!e.repeat)openWorksheet();if(k==='c'&&!e.repeat)openCart();if(k==='l'&&!e.repeat)toggleShoppingList();if(k==='r'&&!e.repeat)openGroup();if(k==='n'&&!e.repeat)openLevels();keys.add(k);});
+window.addEventListener('keydown',e=>{if(!room.hidden)return;const k=e.key.toLowerCase(),movement=['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown'].includes(k);if(introPending){if(movement){e.preventDefault();showIntroduction();}return;}if(['w','a','s','d','arrowleft','arrowright','arrowup','arrowdown','e','h','p','r','n','c','l'].includes(k))e.preventDefault();if(movement)onFirstMovement();if(['1','2','3','4'].includes(k)&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doGesture(['wave','clap','cheer','dance'][k-1]);if(k==='escape')showGestures(false);if(k==='h'&&!e.repeat)setHelp(document.body.classList.contains('hud-hidden'));if(k==='e'&&!e.repeat){if(surveyNearby())openSurvey();else enter();}if(k==='p'&&!e.repeat)openWorksheet();if(k==='c'&&!e.repeat)openCart();if(k==='l'&&!e.repeat)toggleShoppingList();if(k==='r'&&!e.repeat)openGroup();if(k==='n'&&!e.repeat)openLevels();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 const surveyRaycaster=new THREE.Raycaster(),surveyPointer=new THREE.Vector2();let pointerStart=null;
 function clickSurvey(e){

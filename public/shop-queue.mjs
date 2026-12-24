@@ -1,12 +1,12 @@
 // Conexión con los compañeros y turno en las tiendas compartidas.
-import {lineSlot,counterSlot} from './classmates.mjs?v=1';
+import {lineSlot,counterSlot} from './classmates.mjs?v=pelicula-2';
 
 export const QUEUE_PLACES=new Set(['equipment','market','printers','filaments','accessories']);
 
 /** where() informa la posición propia; onTurn(shop) abre el mostrador; onFinished() lo cierra. */
 export function createShopQueue({classmates,where,ready,onTurn,onFinished,banner}){
   const text=banner.querySelector('p'),button=banner.querySelector('button');
-  let line=null,timer=0,busy=false,again=false,failures=0,online=true,notice=0;
+  let gesture='',line=null,timer=0,busy=false,again=false,failures=0,online=true,notice=0;
 
   function draw(){
     if(!line){if(!notice)banner.hidden=true;return;}
@@ -44,9 +44,9 @@ export function createShopQueue({classmates,where,ready,onTurn,onFinished,banner
     clearTimeout(timer);
     if(busy){again=true;return;}
     if(!ready()){timer=setTimeout(poll,1000);return;}
-    busy=true;again=false;const asked=line;
+    busy=true;again=false;const asked=line,sent=gesture;gesture='';
     try{
-      const response=await fetch('presence.php',{method:'POST',body:new URLSearchParams({...where(),queue:line?.shop.place??''}),cache:'no-store'});
+      const response=await fetch('presence.php',{method:'POST',body:new URLSearchParams({...where(),queue:line?.shop.place??'',...(sent?{gesture:sent}:{})}),cache:'no-store'});
       if(!response.ok)throw Error('Sin conexión con la ciudad');
       const data=await response.json();failures=0;online=!data.unavailable;
       classmates.sync(data.classmates);
@@ -73,6 +73,8 @@ export function createShopQueue({classmates,where,ready,onTurn,onFinished,banner
   poll();
   return {
     join,leave,
+    /** La acción sale enseguida, sin esperar la próxima actualización. */
+    gesture(name){gesture=name;poll();},
     get waiting(){return !!line&&line.status!=='turn';},
     get serving(){return line?.status==='turn';},
     /** Lugar que ocupa el alumno en la fila o frente al mostrador. */
