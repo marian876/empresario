@@ -22,4 +22,8 @@ $after=$g->snapshot();foreach($after['assets'] as $asset)if(isset($d['equipmentA
 $sale=$g->sellAsset('sell-mixer','Batidora eléctrica');sameEquipment($sale['book_value'],142905,'valor de batidora después de una tanda');sameEquipment($sale['asset_result'],114400-142905,'resultado sobre valor pendiente');
 $failed=$g->snapshot();try{$g->produce('bad','g',1,['harina'=>1],0,null,0,false,[],'Horno sencillo',[]);throw new RuntimeException('faltó rechazo');}catch(DomainException $e){}sameEquipment($g->snapshot(),$failed,'producción fallida no altera depreciación');
 $q=OvenDepreciation::quote(['amount'=>143000,'depreciation'=>['life'=>1500,'batches'=>1500,'accumulated'=>143000]],1500);sameEquipment($q['amount'],0,'equipo depreciado no acumula más');
+$one=new EconomicEngine('x','y','z');$one->contribute('c',1000000);$one->purchaseAsset('o','Horno sencillo',522000);$one->purchaseMaterial('h','harina',4,4000);$many=clone $one;
+$first=$one->produce('a','g',10,['harina'=>2],1000,null,500,false,[],'Horno sencillo');$second=$one->produce('b','g',10,['harina'=>2],1000,null,500,false,[],'Horno sencillo');
+$both=$many->produce('ab','g',20,['harina'=>4],2000,null,1000,false,[],'Horno sencillo',[],2);
+sameEquipment($both['total_cost'],$first['total_cost']+$second['total_cost'],'dos tandas juntas cuestan lo mismo que por separado');sameEquipment($many->snapshot()['assets'],$one->snapshot()['assets'],'y gastan lo mismo los equipos');
 echo "Depreciación de utensilios y batidora, planilla y reventa: correctas\n";

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../src/EconomicEngine.php';
-require __DIR__.'/../src/ShopSimulation.php';
+require_once __DIR__.'/../src/ShopSimulation.php';
 use BusinessTycoon\EconomicEngine;
 use BusinessTycoon\ShopSimulation;
 function check($condition,$message){if(!$condition)throw new RuntimeException($message);}

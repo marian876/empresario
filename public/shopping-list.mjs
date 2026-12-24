@@ -39,25 +39,25 @@ function draw(list,cash){
   }
   const inCart=list.items.some(item=>item.status==='cart'),toFind=list.items.some(item=>item.status==='pending');
   if(list.missing)body.append(element('p','shopping-list-total','Te falta pagar '+money(list.total)));
-  let next='🎉 ¡Tenés todo! Ahora, a la cocina.';
+  let next='';
   if(list.other_oven)next='Ya tenés otro horno ('+list.other_oven+'). Elegilo en la planilla.';
   else if(list.missing&&list.total>cash)next='⚠ No te alcanza el dinero. Probá otra combinación en la planilla.';
   else if(inCart&&!toFind)next='Pagá tu carrito con la tecla C.';
-  else if(list.missing)next='';
+  if(list.outdated)body.append(element('p','shopping-list-next','Cambiaste algo de la planilla. Guardala otra vez para actualizar la lista.'));
   if(next)body.append(element('p','shopping-list-next',next));
 }
 export function toggleShoppingList(){if(!panel.hidden)setMinimized(!panel.classList.contains('is-minimized'),true);}
-/** Recibe el estado del servidor; sin lista aprobada, el panel no se muestra. */
+/** Recibe el estado del servidor; sin planilla guardada o sin pendientes, el panel no se muestra. */
 export function updateShoppingList(state,visible){
-  const list=visible?state.shopping_list:null,wasHidden=panel.hidden;
+  const list=visible&&state.shopping_list?.missing?state.shopping_list:null,wasHidden=panel.hidden;
   panel.hidden=!list;
   if(!list){drawn='';return;}
   if(wasHidden){const saved=remembered();setMinimized(saved===null?narrow.matches:saved==='1');}
   const signature=JSON.stringify([list,list.total>state.cash]);
   if(signature===drawn)return;
   drawn=signature;
-  count.textContent=list.missing?String(list.missing):'✓';
-  count.setAttribute('aria-label',list.missing?list.missing+' pendientes':'todo comprado');
+  count.textContent=String(list.missing);
+  count.setAttribute('aria-label',list.missing+' pendientes');
   draw(list,state.cash);
 }
 toggle.addEventListener('click',toggleShoppingList);

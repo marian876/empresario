@@ -14,7 +14,7 @@ if (bar && label) {
   const section = inputs[0]?.closest('section');
   const dirtyNotice = document.createElement('p');
   dirtyNotice.className = 'sheet-status needs-work'; dirtyNotice.hidden = true;
-  dirtyNotice.textContent = 'Cambiaste las fórmulas en esta pantalla. Pulsá «Revisar mis fórmulas» para guardarlas y comprobarlas.';
+  dirtyNotice.textContent = 'Cambiaste las fórmulas en esta pantalla. Pulsá «Guardar» para guardarlas y comprobarlas.';
   section?.querySelector('form')?.before(dirtyNotice);
   const cells = new Map(); let selected = null, barEditing = false;
   const table = section?.querySelector('.cost-sheet');

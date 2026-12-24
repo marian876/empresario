@@ -6,7 +6,7 @@ import {overlaps,pedestrianShouldTurn,shouldAutoEnter,blocksInteriorView,vegetat
 import {streetArchitecture,streetCar} from './street-art.mjs?v=calle-1';
 import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=cocina-1';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
-import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=1';
+import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
 import {createClassmates} from './classmates.mjs?v=1';
 import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=1';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=personajes-1';
@@ -1088,7 +1088,30 @@ function openSurvey(){
   refresh().finally(()=>{frame.src='index.php?place=feedback&inside=1';room.hidden=false;});
 }
 function openWorksheet(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi planilla de costos';frame.src=currentLevel===2?'printing.php?place=costs&inside=1':'index.php?place=costs&inside=1'+(currentShop&&!currentShop.kind?'&return='+currentShop.place:'');room.hidden=false;}
-function openCart(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi carrito';frame.src=currentLevel===2?'printing.php?place=cart&inside=1':'index.php?place=cart&inside=1';room.hidden=false;}
+function showCart(s){
+  document.querySelector('#open-cart').hidden=!s.cart_count;
+  document.querySelector('#cart-count').textContent=String(s.cart_count||0);
+  document.querySelector('#cart-total').textContent='G. '+new Intl.NumberFormat('es-PY').format(s.cart_total||0);
+}
+const clockControls=document.querySelector('#player-clock');
+function showClockSpeed(s){
+  clockControls.disabled=introPending;
+  for(const button of clockControls.querySelectorAll('[data-speed]'))button.setAttribute('aria-pressed',String(Number(button.dataset.speed)===s.city_clock?.speed));
+}
+clockControls.addEventListener('click',async event=>{
+  const button=event.target.closest('[data-speed]');if(!button)return;
+  await fetch('index.php?place=map',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'clock_speed',place:'map',json:'1',speed:button.dataset.speed}),cache:'no-store'}).catch(()=>{});
+  refresh();
+});
+// Explica por qué el mostrador propio puede estar vacío.
+function counterNote(){
+  if(currentLevel!==1||currentShop?.place!=='shop'||staffChoice==='separate')return '';
+  if(staffChoice!=='shared')return 'Todavía no contrataste a nadie para atender.';
+  const now=bakeryNow(),w=workerState,moving=w.to&&now<w.end;
+  if(moving)return w.to==='shop'?'Tu persona está viniendo al mostrador.':'Tu persona está yendo a la cocina.';
+  return (w.to||w.place||w.from||'bakery')==='bakery'?'Tu persona está en la cocina. Podés traerla desde el mostrador (E).':'';
+}
+function openCart(){if(doorTransition||document.querySelector('#open-cart').hidden)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi carrito';frame.src=currentLevel===2?'printing.php?place=cart&inside=1':'index.php?place=cart&inside=1';room.hidden=false;}
 function openLevels(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Elegir nivel';frame.src='levels.php?inside=1';room.hidden=false;}
 function openGroup(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Grupo y ranking';frame.src='group.php?inside=1';room.hidden=false;}
 function setClerk(shop,visible,walking=null){
@@ -1176,13 +1199,13 @@ function refresh(){
   if(refreshPending)return Promise.resolve();refreshPending=true;
   return fetch('index.php?place=map',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=tick&place=map',cache:'no-store'})
     .then(r=>{if(!r.ok)throw Error('No se pudo actualizar');return r.json()}).then(s=>{
-      syncIntro(s);updateFoodDisplays(s);updateShoppingList(s,!introPending&&(s.level||1)===1);const badge=document.querySelector('#cart-count');badge.hidden=!s.cart_count;badge.textContent=String(s.cart_count||0);currentLevel=s.level||1;level2Enabled=s.level2_enabled;bakeryPausedAt=s.bakery_paused_at;staffChoice=s.staff;workerState=s.worker||{place:'bakery'};bakerySimTime=s.simulation_time;bakerySimAt=Date.now()/1000;bakerySimRate=introPending?0:(s.city_clock?.speed??600)/600;liveCycle=s.cycle;liveFeedback=s.feedback||{};
+      syncIntro(s);updateFoodDisplays(s);updateShoppingList(s,!introPending&&(s.level||1)===1);showCart(s);showClockSpeed(s);currentLevel=s.level||1;level2Enabled=s.level2_enabled;bakeryPausedAt=s.bakery_paused_at;staffChoice=s.staff;workerState=s.worker||{place:'bakery'};bakerySimTime=s.simulation_time;bakerySimAt=Date.now()/1000;bakerySimRate=introPending?0:(s.city_clock?.speed??600)/600;liveCycle=s.cycle;liveFeedback=s.feedback||{};
       const fmt=n=>'G. '+new Intl.NumberFormat('es-PY').format(n);document.querySelector('#level-label').textContent='Nivel '+currentLevel;document.querySelector('#bakery-reset').hidden=currentLevel!==1||!!s.printing||!s.reset_enabled;
       {const c=s.city_clock||s.bakery_clock;if(c){cityClockSample={minutes:c.minutes+(introPending?0:Math.max(0,s.server_time-c.at)*c.speed/60),at:performance.now(),speed:introPending?0:c.speed,pending:introPending};showCityClock();}}
       if(currentLevel===1){document.querySelector('#cash').textContent=fmt(s.cash);document.querySelector('#units').textContent=s.units+' paquetes';document.querySelector('#profit').textContent=fmt(s.profit);}
       else if(level2Enabled){fetch('printing.php?place=workshop',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'action=tick&place=workshop',cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(!data)return;printState=data.printing;updateMakerCover(printState);updatePrintModel(printState);updateWorkshopInventory(printState);document.querySelector('#cash').textContent=fmt(printState.cash);const available=printState.completed.filter(p=>!p.sold).length;document.querySelector('#units').textContent=available+(available===1?' pieza':' piezas');document.querySelector('#profit').textContent=fmt(printState.profit);const el=document.querySelector('#print-status');if(printState.job){const job=printState.job,progress=Math.floor(100*job.progress/job.minutes);el.hidden=false;el.textContent=job.status==='problem'?'⚠ La impresora necesita atención':job.status==='done'?'✓ Impresión terminada':`Impresión: ${progress}% · ${Math.ceil((job.minutes-job.progress)/60*10)/10} h restantes`;}else el.hidden=true;}).catch(()=>{});}
       if(currentLevel===2&&!level2Enabled){const el=document.querySelector('#print-status');el.hidden=false;el.textContent='El docente deshabilitó el nivel 2. Usá N para volver al nivel 1.';document.querySelector('#cash').textContent='—';document.querySelector('#units').textContent='—';document.querySelector('#profit').textContent='—';}
-      if(currentLevel===1){const status=document.querySelector('#print-status');status.hidden=!s.bakery_job;if(s.bakery_job)status.textContent=`Preparando galletitas · ${Math.max(0,Math.ceil(s.bakery_job.finish_at-(s.bakery_clock?.minutes??0)))} min del juego restantes`;}
+      if(currentLevel===1){const status=document.querySelector('#print-status');const notes=[s.bakery_job?`Preparando galletitas · ${Math.max(0,Math.ceil(s.bakery_job.finish_at-(s.bakery_clock?.minutes??0)))} min del juego restantes`:'',counterNote()].filter(Boolean);status.hidden=!notes.length;status.textContent=notes.join(' · ');}
       updateSurveyBoard();
       for(const event of (s.cycle?.events||[])){
         const waiting=customers.find(c=>c.event.id===event.id);
