@@ -1,0 +1,6 @@
+.queue-banner{position:absolute;left:50%;bottom:26px;z-index:7;transform:translateX(-50%);display:flex;align-items:center;gap:14px;max-width:calc(100vw - 190px);padding:11px 14px 11px 18px;background:#fffbe6;border:2px solid #e2b95f;border-radius:16px;color:#3d3420;box-shadow:0 12px 32px #1b2e2360}
+.queue-banner[hidden]{display:none}
+.queue-banner p{margin:0;font-size:15px;font-weight:700}
+body .world .queue-banner button{flex:none;padding:9px 13px;border:0;background:#285d40;color:#fff}
+body .world .queue-banner button[hidden]{display:none}
+@media(max-width:800px){.queue-banner{bottom:210px;width:calc(100vw - 100px);max-width:none;left:8px;transform:none}.queue-banner p{font-size:13px}.world:has(.room:not([hidden])) .queue-banner{bottom:66px;width:auto;right:8px}}

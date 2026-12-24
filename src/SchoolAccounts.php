@@ -37,14 +37,15 @@ final class SchoolAccounts
         require_once __DIR__.'/EdumegStore.php';new EdumegStore($this->driver==='sqlite'?(string)$this->db->query('PRAGMA database_list')->fetch(PDO::FETCH_ASSOC)['file']:null);
         $eduTable=($this->driver==='mysql'?'bt_':'').'edumeg_students';$q=$this->db->prepare("SELECT 1 FROM {$eduTable} WHERE email=?");$q->execute([$email]);
         if($q->fetchColumn())throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión o solicitá acceso temporal.');
-        $this->db->beginTransaction();
+        // En SQLite se reserva la escritura desde el inicio: si no, dos registros simultáneos chocan y uno falla.
+        $mysql=$this->driver==='mysql';if($mysql)$this->db->beginTransaction();else $this->db->exec('BEGIN IMMEDIATE');
         try{
             $q=$this->db->prepare("SELECT 1 FROM {$this->accounts} WHERE email=?");$q->execute([$email]);if($q->fetchColumn())throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión.');
             $q=$this->db->prepare("INSERT INTO {$this->students}(classroom_id,name,password_hash,game,summary) VALUES(?,?,?,?,?)");
             $q->execute([$course,'~school:'.bin2hex(random_bytes(12)),password_hash($password,PASSWORD_DEFAULT),serialize($payload),json_encode($summary,JSON_THROW_ON_ERROR)]);
             $id=(int)$this->db->lastInsertId();$q=$this->db->prepare("INSERT INTO {$this->accounts}(student_id,email,first_name,last_name,full_name) VALUES(?,?,?,?,?)");$q->execute([$id,$email,$first,$last,$name]);
-            $this->db->commit();return ['id'=>$id,'classroom_id'=>$course,'name'=>$name];
-        }catch(\Throwable $e){if($this->db->inTransaction())$this->db->rollBack();if($e instanceof DomainException)throw $e;if($e instanceof \PDOException&&$e->getCode()==='23000')throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión.');throw $e;}
+            if($mysql)$this->db->commit();else $this->db->exec('COMMIT');return ['id'=>$id,'classroom_id'=>$course,'name'=>$name];
+        }catch(\Throwable $e){if(!$mysql)$this->db->exec('ROLLBACK');elseif($this->db->inTransaction())$this->db->rollBack();if($e instanceof DomainException)throw $e;if($e instanceof \PDOException&&$e->getCode()==='23000')throw new DomainException('Ya existe una cuenta con ese correo. Iniciá sesión.');throw $e;}
     }
     public function login(string $email,string $password,string $ip):array
     {
