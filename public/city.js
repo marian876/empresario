@@ -10,6 +10,7 @@ import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsl
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
 import {createClassmates,GESTURE_ICONS} from './classmates.mjs?v=pelicula-2';
 import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=2';
+import {createApproach,counterSpeech,streetSpeech,firstName} from './approach-talk.mjs?v=1';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=pelicula-2';
 
 const canvas = document.querySelector('#world');
@@ -696,6 +697,7 @@ function beginExit(){
   shopQueue?.leave();
   keys.clear();doorTransition={shop:currentShop,direction:'exit',elapsed:0};
 }
+const enterButton=document.querySelector('#enter'),promptText=document.querySelector('#promptText');
 const keys=new Set(), position={x:0,z:-9.5,yaw:0,pitch:0};let near=null, last=performance.now(),dragging=false,lastX=0,lastY=0;
 let firstMovement=true;
 function setHelp(show){document.body.classList.toggle('hud-hidden',!show);helpButton.setAttribute('aria-expanded',String(show));helpButton.setAttribute('aria-label',show?'Ocultar ayuda y lugares':'Mostrar ayuda y lugares');helpButton.title=show?'Ocultar ayuda y lugares (H)':'Mostrar ayuda y lugares (H)';}
@@ -715,6 +717,30 @@ function doGesture(name){
 runButton.addEventListener('click',()=>setRunning(!running));
 gestureButton.addEventListener('click',()=>showGestures(gestureMenu.hidden));
 gestureMenu.addEventListener('click',event=>{const button=event.target.closest('[data-gesture]');if(button)doGesture(button.dataset.gesture);});
+// Al acercarse, la persona saluda sola y después muestra sus opciones.
+const approach=createApproach(),speech=document.querySelector('#speech'),speechAt=new THREE.Vector3(),lastSpot={x:0,z:0};
+const studentName=firstName(document.querySelector('#player-menu summary b').textContent);
+let speaker=null,speechUntil=0,streetGreetings=0;
+function say(person,text,time){speaker=person;speech.textContent=text;speechUntil=performance.now()+time;}
+function placeSpeech(now){
+  if(speaker&&(now>speechUntil||!room.hidden||doorTransition||shopQueue?.waiting))speaker=null;
+  if(!speaker){speech.hidden=true;return;}
+  speaker.group.getWorldPosition(speechAt);speechAt.y+=2.05*speaker.group.scale.y;camera.updateMatrixWorld();speechAt.project(camera);
+  speech.hidden=speechAt.z>1;if(speech.hidden)return;
+  const half=speech.offsetWidth/2+12,w=canvas.clientWidth,h=canvas.clientHeight;
+  speech.style.left=THREE.MathUtils.clamp((speechAt.x+1)/2*w,half,Math.max(half,w-half))+'px';
+  speech.style.top=THREE.MathUtils.clamp((1-speechAt.y)/2*h,speech.offsetHeight+(w<800?190:96),h*.6)+'px';
+}
+function talkToCounter(dt,now){
+  const speed=dt?Math.hypot(position.x-lastSpot.x,position.z-lastSpot.z)/dt:0;lastSpot.x=position.x;lastSpot.z=position.z;
+  const computer=currentShop?.place==='workshop'&&position.x< -1.55;
+  const event=approach.update(now,{at:currentShop&&near&&!doorTransition&&!computer?near.place:'',speed,
+    busy:!room.hidden||introPending||!!shopQueue?.waiting||!!shopQueue?.serving||!gestureMenu.hidden||playerMenu.open||surveyNearby()});
+  if(event==='greet'){
+    if(currentShop.clerk.group.visible)say(currentShop.clerk,counterSpeech({place:near.place,name:studentName,again:approach.again}),6000);
+  }else if(event==='offer')enter();
+  if(!near&&currentShop)speaker=null;
+}
 function onFirstMovement(){if(firstMovement){firstMovement=false;setHelp(false);}}
 helpButton.addEventListener('click',()=>setHelp(document.body.classList.contains('hud-hidden')));
 function blocked(x,z){
@@ -937,6 +963,7 @@ function update(dt){
     const reply=!currentShop&&performance.now()<(p.replyUntil??0)?p.reply:'',still=nearPlayer||reply;
     if(!still&&!blockedByPerson)p.group.position.z=next;
     // Quien se cruza con vos se detiene, te mira y saluda.
+    if(nearPlayer&&!running&&!keys.has('shift')&&!introPending&&performance.now()>(p.helloAfter??0)){p.helloAfter=performance.now()+30000;say(p,streetSpeech(studentName,streetGreetings++),2600);}
     let look=0;if(still){const a=Math.atan2(position.x-p.group.position.x,position.z-p.group.position.z)-p.group.rotation.y;look=THREE.MathUtils.clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1,1);}
     posePerson(p,performance.now()/1000,still||blockedByPerson?0:.73,look,nearPlayer?reply||'wave':reply);
   }
@@ -983,18 +1010,17 @@ function update(dt){
   const inKitchen=currentShop?.place==='bakery';
   const atStation=inKitchen?atKitchenIsland(position.x,position.z):position.z>=2.05;
   near=currentShop?(atStation?currentShop:null):(shops.find(s=>Math.hypot(position.x-s.side*6.1,position.z-s.z)<2.8)||null);
-  prompt.hidden=(!near&&!currentShop&&!doorTransition)||!room.hidden||!!shopQueue?.waiting;
-  const enterButton=document.querySelector('#enter');
-  const promptText=document.querySelector('#promptText');
+  prompt.hidden=(!near&&!currentShop&&!doorTransition)||!room.hidden||!!shopQueue?.waiting||approach.greeting&&!!currentShop?.clerk?.group.visible;
   enterButton.hidden=!near||!currentShop;
   enterButton.firstChild.textContent=inKitchen?'Preparar tanda ':'Elegir ';
   if(doorTransition)promptText.textContent='Abriendo la puerta de '+doorTransition.shop.name+'…';
-  else if(inKitchen)promptText.textContent=near?'Mesa de preparación':'Acercate a la mesa de preparación';
+  else if(inKitchen)promptText.textContent=near?(currentShop.clerk.group.visible?'Mesa de preparación':counterSpeech({place:'bakery',staffed:false})):'Acercate a la mesa de preparación';
   else if(near){
     const allowed=near.kind?currentLevel===2&&level2Enabled:currentLevel===1;
-    promptText.textContent=currentShop?(currentShop.place==='workshop'&&position.x< -1.55?'Computadora · Elegir modelo 3D':'Mostrador · '+near.name)
+    promptText.textContent=currentShop?(currentShop.place==='workshop'&&position.x< -1.55?'Computadora · Elegir modelo 3D':currentShop.clerk.group.visible?'Mostrador · '+near.name:counterSpeech({place:near.place,staffed:false}))
       :(allowed?'Caminá hacia la puerta de '+near.name:'Disponible en el nivel '+(near.kind?'2':'1')+' · cambiá de nivel en tu perfil');
-  }else if(currentShop)promptText.textContent='Caminá hasta el mostrador para elegir';
+  }else if(currentShop)promptText.textContent='Acercate al mostrador y te atienden';
+  talkToCounter(dt,performance.now());
   updateStaff();
   updateCustomers(dt*Math.min(6,bakerySimRate));
   if(currentShop&&!doorTransition){
@@ -1010,9 +1036,9 @@ function update(dt){
 }
 // El mismo reloj mantiene el movimiento del cielo al entrar o salir de los locales.
 const skyStart=performance.now(),cloudSpeed=.02;
-function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);showCityClock();scene.backgroundRotation.y=((now-skyStart)/1000*cloudSpeed)%(2*Math.PI);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);showCityClock();placeSpeech(now);scene.backgroundRotation.y=((now-skyStart)/1000*cloudSpeed)%(2*Math.PI);renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
 function enter(){
-  if(!near||!currentShop||shopQueue?.waiting)return;keys.clear();
+  if(!near||!currentShop||shopQueue?.waiting)return;keys.clear();approach.finish();
   if(QUEUE_PLACES.has(near.place))shopQueue.join(near);else openCounter(near);
 }
 function openCounter(shop){const computer=shop.place==='workshop'&&position.x< -1.55;document.querySelector('#roomTitle').textContent=computer?'Elegir modelo 3D':shop.name;frame.src=(shop.kind?'printing.php?place=':'index.php?place=')+(computer?'costs':shop.place)+'&inside=1';room.hidden=false;}
@@ -1045,7 +1071,7 @@ function counterNote(){
   if(staffChoice!=='shared')return 'Todavía no contrataste a nadie para atender.';
   const now=bakeryNow(),w=workerState,moving=w.to&&now<w.end;
   if(moving)return w.to==='shop'?'Tu persona está viniendo al mostrador.':'Tu persona está yendo a la cocina.';
-  return (w.to||w.place||w.from||'bakery')==='bakery'?'Tu persona está en la cocina. Podés traerla desde el mostrador (E).':'';
+  return (w.to||w.place||w.from||'bakery')==='bakery'?'Tu persona está en la cocina. Podés traerla desde el mostrador.':'';
 }
 function openCart(){if(doorTransition||document.querySelector('#open-cart').hidden)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi carrito';frame.src=currentLevel===2?'printing.php?place=cart&inside=1':'index.php?place=cart&inside=1';room.hidden=false;}
 function openLevels(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Elegir nivel';frame.src='levels.php?inside=1';room.hidden=false;}
@@ -1059,7 +1085,7 @@ function setClerk(shop,visible,walking=null){
   if(visible){
     const attention=!walking&&currentShop===shop&&position.z<z&&position.z>-.5
       ?THREE.MathUtils.clamp(Math.atan2(x-position.x,z-position.z),-.36,.36):0;
-    posePerson(person,performance.now()/1000,walking?1:0,attention);
+    posePerson(person,performance.now()/1000,walking?1:0,attention,!walking&&speaker===person?'wave':'');
   }
   syncPerson(shop.view.getObjectByName('staff-clerk:'+shop.place),person);
   if(exteriorView)syncPerson(exteriorView.getObjectByName('staff-clerk:'+shop.place),person);
