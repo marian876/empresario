@@ -107,12 +107,18 @@ final class GameStore
         $q->execute([serialize($payload),json_encode($summary,JSON_THROW_ON_ERROR),$id]);
         if($q->rowCount()===0){$exists=$this->db->prepare("SELECT 1 FROM {$this->students} WHERE id=?");$exists->execute([$id]);if(!$exists->fetchColumn())throw new DomainException('No se encontró la partida del alumno.');}
     }
+    /** Primero quienes ya vendieron, por ganancia; después, por cantidad vendida y nombre. */
+    public static function compareResults(array $a,array $b): int
+    {
+        return (($b['sold']??0)>0)<=>(($a['sold']??0)>0) ?: ($b['profit']??0)<=>($a['profit']??0) ?: ($b['sold']??0)<=>($a['sold']??0) ?: strcasecmp($a['name'],$b['name']);
+    }
+
     public function leaderboard(int $classId): array
     {
         $accounts=$this->driver==='mysql'?'bt_school_accounts':'school_accounts';
         $q=$this->db->prepare("SELECT s.id,COALESCE(a.full_name,s.name) AS name,s.summary,s.updated_at FROM {$this->students} s LEFT JOIN {$accounts} a ON a.student_id=s.id WHERE s.classroom_id=?");$q->execute([$classId]);$rows=$q->fetchAll(PDO::FETCH_ASSOC);
         foreach($rows as &$row)$row['summary']=json_decode($row['summary'],true,512,JSON_THROW_ON_ERROR);unset($row);
-        usort($rows,fn($a,$b)=>($b['summary']['sold']??0)<=>($a['summary']['sold']??0) ?: ($b['summary']['income']??0)<=>($a['summary']['income']??0) ?: strcasecmp($a['name'],$b['name']));
+        usort($rows,fn($a,$b)=>self::compareResults($a['summary']+['name'=>$a['name']],$b['summary']+['name'=>$b['name']]));
         return $rows;
     }
 }
