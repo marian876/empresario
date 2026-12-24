@@ -51,3 +51,7 @@ body .world .gesture-menu button:hover{background:#ffe9c4}
 @media(prefers-reduced-motion:reduce){.gesture-shown{animation:none}}
 .world:has(.room:not([hidden])) :is(.action-dock,.gesture-shown),.world:has(.onboarding:not([hidden])) .action-dock{display:none}
 @media(max-width:850px){.action-dock{bottom:152px;gap:10px}body .world .action-dock>button{width:50px;height:50px}.gesture-menu{right:60px}}
+/* Ventana de los locales */
+body .world .room-bar{background:var(--film-cream);color:var(--film-ink);border:0;box-shadow:0 4px 0 #f1dfc3}
+body .world .room-bar :is(b,small){color:var(--film-ink)}
+body .world .room-bar button{background:var(--film-sun);color:var(--film-ink);border:3px solid #fff;border-radius:18px;font-weight:900;box-shadow:0 4px 0 #dd9a1c}

@@ -130,7 +130,7 @@ $schoolCourses=$school->courses();
 <?php if($entry): ?>
 <link rel="stylesheet" href="entrada.css?v=recepcion-1">
 <?php else: ?>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css?v=2"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="group.css?v=2"><link rel="stylesheet" href="informacion.css?v=1"><link rel="stylesheet" href="barrio-theme.css?v=20261221-barrio"><link rel="stylesheet" href="film-pages.css?v=1">
 <?php endif; ?>
 </head><body<?= $entry?' class="entry-page"':'' ?>><main class="group-page">
 <header class="group-header"><div><span>EMPRESARIO SIL · COMUNIDAD</span><h1><?= isset($_SESSION['student_id'])||$teacherId?'Grupo y ranking':'Ingresá a Empresario SIL' ?></h1><p><?= isset($_SESSION['student_id'])||$teacherId?'Partidas reales compartidas entre estudiantes del mismo grupo.':'Iniciá sesión o creá tu partida para entrar al barrio y guardar tu progreso.' ?></p></div><?php if(!$inside && isset($_SESSION['student_id'])): ?><a class="button" href="world.php">Volver al barrio</a><?php endif; ?></header>
