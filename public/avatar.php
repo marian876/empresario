@@ -23,10 +23,12 @@ try{$mine=Avatar::ofClass($class)[$student]??null;}catch(Throwable $e){$mine=nul
 $h=static fn(string $text):string=>htmlspecialchars($text,ENT_QUOTES,'UTF-8');
 $data=json_encode(['student'=>$student,'avatar'=>$mine,'options'=>Avatar::options()],JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP);
 ?>
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi avatar</title><link rel="stylesheet" href="avatar.css?v=1"></head>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi avatar</title><link rel="stylesheet" href="avatar.css?v=2"></head>
 <body><main class="avatar">
 <section class="avatar-stage"><canvas id="avatar-view" role="img" aria-label="Vista previa de tu personaje"></canvas><b class="avatar-name"><?= $h(Presence::shortName($name)) ?></b><button type="button" id="avatar-random">🎲 Sorprendeme</button></section>
-<form id="avatar-form"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><h1>¿Cómo te van a ver tus compañeros?</h1>
-<?php foreach(Avatar::options() as $part=>$group): ?><fieldset><legend><?= $h($group['label']) ?></legend><div class="choices"><?php foreach($group['options'] as $key=>$option): ?><label class="<?= isset($option['color'])?'swatch':'chip' ?>"<?= isset($option['color'])?' style="--tone:'.$h($option['color']).'" title="'.$h($option['label']).'"':'' ?>><input type="radio" name="<?= $h($part) ?>" value="<?= $h($key) ?>" required><span><?= $h($option['label']) ?></span></label><?php endforeach; ?></div></fieldset><?php endforeach; ?>
+<form id="avatar-form"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><h1 id="avatar-title">¿Cómo te van a ver tus compañeros?</h1>
+<?php $groups=[];foreach(Avatar::options() as $part=>$group){if(isset($group['together']))$groups[$group['together']][$part]=$group;else $groups[$part]=$group;}
+foreach($groups as $name=>$group): $single=isset($group['options']);$inputs=$single?$group['options']:$group; ?><fieldset data-part="<?= $h($name) ?>"><legend><?= $h($single?$group['label']:$name) ?><?php if(!$single): ?> <small>Podés elegir varios</small><?php endif; ?></legend><div class="choices"><?php foreach($inputs as $key=>$option): ?><label class="<?= isset($option['color'])?'swatch':'chip' ?>"<?= isset($option['color'])?' style="--tone:'.$h($option['color']).'" title="'.$h($option['label']).'"':'' ?>><?php if($single): ?><input type="radio" name="<?= $h($name) ?>" value="<?= $h($key) ?>" required><?php else: ?><input type="checkbox" name="<?= $h($key) ?>" value="yes"><?php endif; ?><span><?= $h($option['label']) ?></span></label><?php endforeach; ?><?php if(array_filter($inputs,static fn(array $o):bool=>isset($o['for']))): ?><button type="button" class="more" aria-expanded="false">Ver más</button><?php endif; ?></div></fieldset><?php endforeach; ?>
+
 <div class="avatar-save"><button type="submit">Guardar mi avatar</button><p id="avatar-status" role="status"></p></div></form>
-</main><script type="application/json" id="avatar-data"><?= $data ?></script><script type="module" src="avatar-editor.mjs?v=1"></script></body></html>
+</main><script type="application/json" id="avatar-data"><?= $data ?></script><script type="module" src="avatar-editor.mjs?v=2"></script></body></html>

@@ -61,3 +61,32 @@ body .world .room-bar button{background:var(--film-sun);color:var(--film-ink);bo
 .speech::after{content:'';position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);border:11px solid transparent;border-bottom:0;border-top-color:var(--film-cream)}
 .world:has(.room:not([hidden])) .speech{display:none}
 @media(max-width:800px){.speech{font-size:16px;padding:10px 14px}}
+
+/* Bienvenida e indicaciones: el barrio se sigue viendo detrás de una tarjeta como las del juego. */
+body .world .onboarding{background:radial-gradient(circle at 50% 40%,#fff0c466,#4a356099);backdrop-filter:blur(3px);color:var(--film-ink)}
+body .world .intro-card{width:min(900px,100%);background:var(--film-cream);border:5px solid #fff;border-radius:34px;padding:clamp(18px,3vw,32px) clamp(16px,3vw,34px) 0;box-shadow:0 8px 0 #e5cfa8,0 26px 60px #4a356070}
+body .world .intro-kicker{color:#b3472a;letter-spacing:.05em;font-weight:900}
+body .world .intro-card h1{color:var(--film-ink);font-weight:900;letter-spacing:-.01em}
+body .world .intro-card p{color:#6a5680}
+body .world .intro-lead{margin:0;font-weight:700}.world .intro-lead strong{color:#a83c1c}
+body .world .intro-steps article{display:flex;gap:12px;align-items:flex-start;border:3px solid #fff;border-radius:22px;padding:14px;box-shadow:0 5px 0 #4a35601c}
+body .world .intro-steps article:nth-child(1){background:#ffe7a8}.world .intro-steps article:nth-child(2){background:#c9f0e4}.world .intro-steps article:nth-child(3){background:#ffd9cc}
+body .world .intro-steps article b{color:var(--film-ink);font-size:17px;font-weight:900}
+body .world .intro-steps article p{margin:3px 0 0;color:#5a4670;font-weight:600}
+body .world .intro-icon{flex:none;display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#fff;font-size:26px;box-shadow:0 3px 0 #4a35601f}
+body .world .intro-controls{border:0;border-radius:22px;background:#f1eaff;padding:14px 16px}
+body .world .intro-keys{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin:10px 0;padding:0;font-size:14px;font-weight:700}
+body .world .intro-card kbd{display:inline-block;min-width:26px;margin-right:3px;padding:2px 7px;border-radius:8px;background:#fff;color:var(--film-ink);font:inherit;font-weight:900;text-align:center;box-shadow:0 3px 0 #cdbdea}
+body .world .intro-touch{display:none}
+body .world .intro-clock{margin:14px 0 6px;padding:0;border:0;background:none;font-weight:700}
+body .world .intro-sheet-status{margin:0;font-weight:800;color:var(--film-ink)}
+body .world .intro-actions{position:sticky;bottom:0;margin-top:12px;padding:10px 0 20px;background:var(--film-cream)}
+body .world .intro-actions button{border:3px solid #fff;border-radius:20px;padding:12px 20px;background:#fff;color:var(--film-ink);font-size:16px;font-weight:900;box-shadow:0 5px 0 #e5cfa8,0 10px 18px #4a356024}
+body .world .intro-actions #intro-sheet{background:linear-gradient(#ffd75e,#ffc02e);box-shadow:0 5px 0 #dd9a1c,0 10px 18px #4a356024}
+body .world .intro-actions #intro-start{background:linear-gradient(#ff9173,#ff7a59);color:#3b1408;box-shadow:0 5px 0 #cf4b30,0 10px 18px #4a356024}
+body .world .intro-actions #intro-group{background:#fff}
+body .world .intro-actions button:active{transform:translateY(4px);box-shadow:0 1px 0 #cf9b5a}
+body .world .intro-actions button:focus-visible{outline:3px solid #7a4fd0;outline-offset:3px}
+body .world .intro-invitation{background:var(--film-cream);border:3px solid #fff;border-radius:24px;color:var(--film-ink);font-weight:800;box-shadow:0 5px 0 #e5cfa8,0 12px 24px #4a35603d}
+@media(pointer:coarse),(max-width:700px){body .world :is(.intro-keys,.intro-keyboard){display:none}body .world .intro-touch{display:block}}
+@media(max-width:700px){body .world .onboarding{padding:10px}body .world .intro-card{border-radius:26px}body .world .intro-steps{margin:12px 0}body .world .intro-steps article{padding:9px 11px;align-items:center}body .world .intro-icon{width:42px;height:42px;font-size:22px}body .world .intro-controls{padding:10px 14px}body .world .intro-actions{padding-bottom:14px}body .world .intro-actions button{padding:10px 14px;font-size:15px}}

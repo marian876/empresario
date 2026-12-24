@@ -1,8 +1,8 @@
 // Compañeros del grupo que están jugando ahora: se los ve en la calle, entrando a los
 // locales y esperando en la fila. El servidor informa posiciones; acá se suaviza el camino.
 import * as THREE from './vendor/three.module.js';
-import {createPerson,posePerson} from './neighborhood-people.mjs?v=pelicula-2';
-import {avatarFor,avatarLook} from './avatar-look.mjs?v=1';
+import {createPerson,posePerson} from './neighborhood-people.mjs?v=figuras-1';
+import {avatarFor,avatarLook} from './avatar-look.mjs?v=2';
 
 /** Cada cuánto se consulta si algún compañero cambió su avatar. */
 const AVATAR_REFRESH=30000;
@@ -52,7 +52,7 @@ export function createClassmates({streetScene,interiorScenes,shops}){
   }
   let latest=[];
   // Sin la respuesta del servidor igual se los ve, con el aspecto inicial.
-  fetch('avatar-options.json?v=1').then(r=>r.json()).then(data=>{options=data;sync(latest);}).catch(()=>{});
+  fetch('avatar-options.json?v=2').then(r=>r.json()).then(data=>{options=data;sync(latest);}).catch(()=>{});
   const street=new THREE.Group();street.userData.classmates=true;streetScene.add(street);
   const people=new Map();
   const shopOf=place=>shops.find(shop=>shop.place===place);

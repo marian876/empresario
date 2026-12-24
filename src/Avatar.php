@@ -34,6 +34,22 @@ final class Avatar
         return $avatar;
     }
 
+    /** Pasa a las listas actuales los avatares guardados cuando había un solo accesorio y un solo conjunto de ropa. */
+    public static function upgrade(mixed $saved): mixed
+    {
+        if(!is_array($saved)||isset($saved['legs']))return $saved;
+        [$hair,$face,$outfit,$extra]=array_map(static fn(string $part):string=>is_string($saved[$part]??null)?$saved[$part]:'',['hair','face','outfit','extra']);
+        $on=static fn(bool $value):string=>$value?'yes':'no';
+        $girl=in_array($hair,['bob','long','pony','bun','braids'],true)||$face==='lashes'||$outfit==='dress'||in_array($extra,['earrings','headband','bow'],true);
+        return [
+            'figure'=>$girl?'girl':'boy','face'=>in_array($face,['freckles','lashes'],true)?'smile':$face,
+            'freckles'=>$on($face==='freckles'),'lashes'=>$on($face==='lashes'),
+            'outfit'=>['satchel'=>'longsleeve','overalls'=>'shirt'][$outfit]??$outfit,'legs'=>$outfit==='overalls'?'overalls':'pants',
+            'glasses'=>$on($extra==='glasses'),'bag'=>$on($outfit==='satchel'),'earrings'=>$on($extra==='earrings'),
+            'headband'=>$on($extra==='headband'),'bow'=>$on($extra==='bow'),
+        ]+$saved;
+    }
+
     public static function save(int $student,array $input,?string $path=null): array
     {
         $avatar=self::clean($input)??throw new DomainException('Elegí una opción de cada lista.');
@@ -57,7 +73,7 @@ final class Avatar
         $q=$db->prepare("SELECT id,summary FROM {$table} WHERE classroom_id=?");$q->execute([$class]);
         $avatars=[];
         while($row=$q->fetch(PDO::FETCH_ASSOC)){
-            $avatar=self::clean((json_decode((string)$row['summary'],true)?:[])['avatar']??null);
+            $avatar=self::clean(self::upgrade((json_decode((string)$row['summary'],true)?:[])['avatar']??null));
             if($avatar)$avatars[(int)$row['id']]=$avatar;
         }
         return $avatars;

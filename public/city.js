@@ -8,10 +8,10 @@ import {streetArchitecture,streetCar} from './street-art.mjs?v=pelicula-1';
 import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=pelicula-2';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
-import {createClassmates,GESTURE_ICONS} from './classmates.mjs?v=pelicula-2';
-import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=2';
+import {createClassmates,GESTURE_ICONS} from './classmates.mjs?v=figuras-1';
+import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=3';
 import {createApproach,counterSpeech,streetSpeech,firstName} from './approach-talk.mjs?v=1';
-import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=pelicula-2';
+import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=figuras-1';
 
 const canvas = document.querySelector('#world');
 const helpButton = document.querySelector('#help-toggle');
