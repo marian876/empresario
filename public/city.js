@@ -8,7 +8,7 @@ import {streetArchitecture,streetCar} from './street-art.mjs?v=pelicula-1';
 import {interiorFittings,kitchenDisplay,kitchenFixtures} from './interior-art.mjs?v=cocina-1';
 import {kitchenIsland,kitchenBaking,kitchenStaffRoute,kitchenBlocks,atKitchenIsland} from './kitchen-layout.mjs?v=cocina-1';
 import {updateShoppingList,toggleShoppingList} from './shopping-list.mjs?v=2';
-import {createClassmates} from './classmates.mjs?v=1';
+import {createClassmates} from './classmates.mjs?v=pelicula-1';
 import {createShopQueue,QUEUE_PLACES} from './shop-queue.mjs?v=1';
 import {createPerson,posePerson,syncPerson} from './neighborhood-people.mjs?v=pelicula-2';
 
@@ -1023,6 +1023,7 @@ function counterNote(){
 }
 function openCart(){if(doorTransition||document.querySelector('#open-cart').hidden)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi carrito';frame.src=currentLevel===2?'printing.php?place=cart&inside=1':'index.php?place=cart&inside=1';room.hidden=false;}
 function openLevels(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Elegir nivel';frame.src='levels.php?inside=1';room.hidden=false;}
+function openAvatar(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Mi avatar';frame.src='avatar.php';room.hidden=false;}
 function openGroup(){if(doorTransition)return;keys.clear();document.querySelector('#roomTitle').textContent='Grupo y ranking';frame.src='group.php?inside=1';room.hidden=false;}
 function setClerk(shop,visible,walking=null){
   const [stationX,stationZ]=shop.place==='bakery'?kitchenStaffRoute[0]:[0,6];
@@ -1143,6 +1144,7 @@ document.querySelector('#open-cart').addEventListener('click',openCart);
 document.querySelector('#open-levels').addEventListener('click',()=>{document.querySelector('#player-menu').open=false;openLevels();});
 document.querySelector('#enter').addEventListener('click',enter);
 document.querySelector('#open-worksheet').addEventListener('click',openWorksheet);
+document.querySelector('#open-avatar').addEventListener('click',()=>{document.querySelector('#player-menu').open=false;openAvatar();});
 document.querySelector('#open-group').addEventListener('click',()=>{document.querySelector('#player-menu').open=false;openGroup();});
 document.querySelector('#leave').addEventListener('click',()=>{if(shopQueue.serving)shopQueue.leave();closeRoom();});
 document.querySelector('#exit-interior').addEventListener('click',beginExit);

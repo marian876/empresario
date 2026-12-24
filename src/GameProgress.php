@@ -5,7 +5,7 @@ namespace BusinessTycoon;
 /** Campos de la partida que se comparten entre dispositivos del mismo alumno. */
 final class GameProgress
 {
-    private const KEYS=['onboarding','game','oven','level','printing','bakery_paused_at','city_clock','bakery_clock','bakery_job','equipment','shopping_cart','cart_receipts','manager','staff','worker','shop_cycle','feedback','market_history','worksheet_practice','cost_plan','plan_worksheet','shopping_plan'];
+    private const KEYS=['avatar','onboarding','game','oven','level','printing','bakery_paused_at','city_clock','bakery_clock','bakery_job','equipment','shopping_cart','cart_receipts','manager','staff','worker','shop_cycle','feedback','market_history','worksheet_practice','cost_plan','plan_worksheet','shopping_plan'];
     public static function extract(array $session): array
     {
         return array_intersect_key($session,array_flip(self::KEYS));
@@ -15,6 +15,11 @@ final class GameProgress
         foreach(self::KEYS as $key){unset($session[$key]);if(array_key_exists($key,$payload))$session[$key]=$payload[$key];}
     }
     public static function summarize(array $payload,array $catalog,array $ovens): array
+    {
+        // El avatar viaja en el resumen: así los compañeros lo ven sin leer toda la partida.
+        return self::business($payload,$catalog,$ovens)+(isset($payload['avatar'])?['avatar'=>$payload['avatar']]:[]);
+    }
+    private static function business(array $payload,array $catalog,array $ovens): array
     {
         $game=$payload['game']??null;
         if(!$game instanceof EconomicEngine)return ['cash'=>1000000,'income'=>0,'profit'=>0,'sold'=>0,'units'=>0,'batches'=>0,'worksheet'=>'pendiente','sales'=>[],'lots'=>[]];
