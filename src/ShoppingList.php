@@ -5,6 +5,15 @@ namespace BusinessTycoon;
 /** Compras pendientes para la combinación aprobada en la planilla de costos. */
 final class ShoppingList
 {
+    /**
+     * Última combinación guardada correctamente. Cambiar la simulación o comprar un equipo extra obliga
+     * a guardar la planilla otra vez, pero no borra las compras que quedaron pendientes.
+     */
+    public static function savedPlan(array $session): ?array
+    {
+        if(isset($session['shopping_plan']))return $session['shopping_plan'];
+        return !empty($session['plan_worksheet']['validation']['valid'])?($session['cost_plan']??GameConfig::defaultPlan()):null;
+    }
     /** Devuelve null mientras la planilla no esté revisada: la lista sale de ella. */
     public static function build(array $session,array $description,bool $sheetReady,array $catalog,array $ovens,array $materials): ?array
     {

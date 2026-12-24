@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/CityClock.php';require __DIR__.'/../src/ShopSimulation.php';require __DIR__.'/../src/BakeryPause.php';
+require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/CityClock.php';require_once __DIR__.'/../src/ShopSimulation.php';require __DIR__.'/../src/BakeryPause.php';
 use BusinessTycoon\{EconomicEngine,CityClock,PrintLevel,BusinessFinance,ShopSimulation,BakeryPause};
 function checkCity($v,$message){if(!$v)throw new RuntimeException($message);}
 function closeCity($a,$b){return abs($a-$b)<0.000001;}
@@ -33,4 +33,8 @@ CityClock::speed($moving,3600);CityClock::advance($moving,$movingGame,102);check
 CityClock::advance($moving,$movingGame,104);checkCity(ShopSimulation::location($moving['worker'],CityClock::simulationTime($moving,104))==='shop','el trabajador viaja con la velocidad de la ciudad');
 $oldWorker=['level'=>1,'bakery_clock'=>['minutes'=>800.0,'at'=>100.0,'speed'=>600],'worker'=>['from'=>'bakery','to'=>'shop','start'=>90.0,'end'=>112.0],'shop_cycle'=>['next'=>104.0,'events'=>[['at'=>99.0]]]];CityClock::advance($oldWorker,$movingGame,100);
 $oldNow=CityClock::simulationTime($oldWorker,100);checkCity(closeCity($oldWorker['worker']['end']-$oldNow,12)&&closeCity($oldWorker['shop_cycle']['next']-$oldNow,4),'migrar recorridos conserva tiempos restantes');
+$cook=new EconomicEngine('j','k','l');$cook->contribute('capital',1000000);$cook->purchaseMaterial('m','harina',3,3000);$cook->produce('triple','Galletitas',30,['harina'=>3],0,null,0,true,[],null,[],3);
+$solo=['staff'=>'shared','worker'=>['place'=>'bakery']];CityClock::advance($solo,$cook,10);$solo['bakery_job']=['id'=>'triple','method'=>'manual','start_at'=>480.0,'finish_at'=>500.0,'minutes'=>20];
+CityClock::speed($solo,600);CityClock::advance($solo,$cook,12.5);checkCity(empty($solo['bakery_job'])&&ShopSimulation::location($solo['worker'],CityClock::simulationTime($solo,12.5))==='moving','al terminar la tanda, la persona camina al mostrador');
+CityClock::advance($solo,$cook,40);checkCity(ShopSimulation::location($solo['worker'],CityClock::simulationTime($solo,40))==='shop','queda atendiendo en el mostrador');
 echo "Reloj compartido, migración, pausas y vencimientos: correctos\n";

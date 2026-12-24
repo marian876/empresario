@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameConfig.php';require __DIR__.'/../src/MarketRules.php';require __DIR__.'/../src/ShopSimulation.php';require __DIR__.'/../src/WorksheetCalculator.php';require __DIR__.'/../src/ProductionPlanning.php';require __DIR__.'/../src/BakeryPause.php';require __DIR__.'/../src/BakeryManager.php';
+require __DIR__.'/../src/EconomicEngine.php';require __DIR__.'/../src/GameConfig.php';require __DIR__.'/../src/MarketRules.php';require_once __DIR__.'/../src/ShopSimulation.php';require __DIR__.'/../src/WorksheetCalculator.php';require __DIR__.'/../src/ProductionPlanning.php';require __DIR__.'/../src/BakeryPause.php';require __DIR__.'/../src/BakeryManager.php';
 use BusinessTycoon\{EconomicEngine,GameConfig,MarketRules,BakeryPause,BakeryManager,ProductionPlanning,WorksheetCalculator,ShopSimulation,BakeryClock};
 function checkManager($v,$message){if(!$v)throw new RuntimeException($message);}
 $game=new EconomicEngine('e','p','r');$game->contribute('c',300000);
