@@ -124,7 +124,8 @@ if (bar && label) {
     const liveError = document.createElement('small'); liveError.className = 'sheet-live-error';
     liveError.id = 'sheet-live-' + input.dataset.cell; liveError.hidden = true;
     liveError.setAttribute('aria-live', 'polite'); input.setAttribute('aria-describedby', liveError.id); td.append(liveError);
-    cells.set(input, { hidden, td, liveError, editing: false, original: '' });
+    const written = document.createElement('small'); written.className = 'sheet-formula'; written.hidden = true; input.after(written);
+    cells.set(input, { hidden, td, liveError, written, editing: false, original: '' });
   }
   function recalculate() {
     const formulas = Object.fromEntries(inputs.map(input => [input.dataset.cell, cells.get(input).hidden.value]));
@@ -133,6 +134,9 @@ if (bar && label) {
       const cell = cells.get(input), result = values[input.dataset.cell], serverError = cell.td.querySelector('.sheet-error');
       const editing = cell.editing || (input === selected && barEditing);
       if (!cell.editing) input.value = result?.error ? '#ERROR' : result ? formatSheetMoney(result.value) : '';
+      // La fórmula del alumno queda a la vista debajo del resultado.
+      cell.written.hidden = editing || !cell.hidden.value.trim();
+      cell.written.textContent = 'Tu fórmula: ' + cell.hidden.value.trim();
       const error = !editing && (result?.error || result?.validationError || serverError?.textContent.trim());
       cell.td.classList.toggle('has-error', !!error);
       input.setAttribute('aria-invalid', error ? 'true' : 'false');
@@ -151,7 +155,7 @@ if (bar && label) {
   function select(input) {
     if (selected && selected !== input) cells.get(selected).td.classList.remove('selected');
     selected = input; cells.get(input).td.classList.add('selected');
-    label.textContent = input.dataset.cell; bar.disabled = false; bar.value = cells.get(input).hidden.value;
+    label.textContent = input.dataset.cell; bar.disabled = false; bar.placeholder = '= Escribí tu fórmula'; bar.value = cells.get(input).hidden.value;
   }
   function edited(input, formula) {
     cells.get(input).hidden.value = formula;
