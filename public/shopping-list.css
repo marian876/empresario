@@ -1,0 +1,69 @@
+/* Izquierda: lo temporal (carrito y pendientes). Derecha: los controles fijos. */
+.left-dock{position:absolute;left:16px;top:88px;z-index:6;display:grid;gap:10px;width:232px;justify-items:start}
+body .world .left-dock button{display:flex;align-items:center;gap:8px;width:100%;padding:11px 13px;border:0;font-size:14px;text-align:left;box-shadow:none}
+.left-dock button b{flex:1}
+body .world .cart-dock{background:#fffbe6;color:#46350f;border-radius:14px;box-shadow:0 8px 24px #1b2e2340}
+body .world .cart-dock:hover{background:#fff3c4}
+.dock-count{min-width:22px;padding:1px 6px;border-radius:20px;background:#a54731;color:#fff;text-align:center;font-size:12px}
+.dock-count[hidden]{display:none}
+.shopping-list{width:100%;color:#3d3420;background:#fffbe6;border:1px solid #e6cf8f;border-radius:14px;box-shadow:0 12px 32px #1b2e2350;overflow:hidden}
+.shopping-list[hidden]{display:none}
+body .world .shopping-list>button{border-radius:0;background:#f6d98b;color:#46350f}
+body .world .shopping-list>button:hover{background:#fbe3a0}
+.shopping-list-arrow{transition:transform .15s}
+.is-minimized .shopping-list-arrow{transform:rotate(180deg)}
+.shopping-list.is-minimized #shopping-list-body{display:none}
+#shopping-list-body{padding:8px 13px 12px;max-height:calc(100dvh - 215px);overflow:auto}
+#shopping-list-body h3{margin:9px 0 3px;font-size:12px;color:#7a5a14}
+#shopping-list-body ul{list-style:none;margin:0;padding:0}
+#shopping-list-body li{display:grid;grid-template-columns:18px 1fr auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px dashed #e6d7a8;font-size:12.5px;line-height:1.25}
+#shopping-list-body li i{display:grid;place-items:center;width:16px;height:16px;border:1.5px solid #b69a55;border-radius:4px;font-style:normal;font-size:11px}
+#shopping-list-body li small{color:#6d5a2c;white-space:nowrap}
+#shopping-list-body .is-done{color:#5d6b58}
+#shopping-list-body .is-done span{text-decoration:line-through}
+#shopping-list-body .is-done i{background:#2f7a50;border-color:#2f7a50;color:#fff}
+#shopping-list-body .is-cart i{border:0}
+.shopping-list p{margin:9px 0 0;font-size:13px;line-height:1.35}
+.shopping-list-total{font-weight:800}
+.shopping-list-next{padding:8px;border-radius:8px;background:#e3efdc;color:#1f5138;font-weight:650}
+/* Las ventanas se abren entre los dos lados: ningún control del juego desaparece. */
+@media(min-width:801px){
+  .world .room{inset:78px 76px 12px 264px;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px #10221a80}
+  body:not(.hud-hidden) .room[hidden]~.left-dock{left:342px}
+}
+.world:has(.room:not([hidden])) :is(.mission,.legend,.exit-interior,.prompt,.survey-open,.intro-invitation,.reticle){display:none}
+.world :is(.worksheet-open,.help-toggle){z-index:6;right:18px;width:48px;height:48px;border-radius:14px}
+.world .help-toggle{bottom:20px}.world .worksheet-open{bottom:78px}
+.world :is(.worksheet-open,.help-toggle) svg{width:26px;height:26px}
+
+/* Perfil: quién está jugando y las opciones de su partida. */
+.world .top{z-index:8}
+.player{position:relative;padding-left:18px;border-left:1px solid #ffffff38;color:#fff8dc;font-size:14px}
+.player summary{display:flex;align-items:center;gap:8px;padding:8px 2px;cursor:pointer;list-style:none}
+.player summary::-webkit-details-marker{display:none}
+.player summary:focus-visible{outline:2px solid #f2cf84;outline-offset:3px;border-radius:6px}
+.player b{max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player i{font-style:normal;transition:transform .15s}.player[open] i{transform:rotate(180deg)}
+.player-options{position:absolute;right:0;top:calc(100% + 10px);display:grid;gap:8px;min-width:200px;padding:12px;background:#fffbe9;border:1px solid #e5c27e;border-radius:12px;box-shadow:0 14px 34px #1b2e2360}
+.player-options form{margin:0}
+body .world .top .player-options button{display:flex;align-items:center;gap:9px;text-align:left;white-space:nowrap;width:100%;background:#285d40;border:0;color:#fff}
+body .world .top .player-options>button{background:#e6efdf;color:#1f4a33}
+body .world .top .player-options>button:hover{background:#d6e6cc}
+body .world .top .player-options .player-reset{background:#f3e3c7;color:#6b3a1c}
+@media(max-width:1180px){.world .top{gap:16px}.player b{max-width:120px}}
+@media(max-width:800px){
+  .world .top{flex-wrap:wrap;gap:6px 12px}.world .brand{margin-right:0}
+  .player{margin-left:auto;padding-left:0;border:0;font-size:12px}.player b{max-width:92px}
+  .left-dock{left:8px;top:126px;width:auto;display:flex;align-items:flex-start;gap:6px;max-width:calc(100vw - 16px)}
+  body .world .left-dock button{padding:9px 10px;font-size:12px;white-space:nowrap}
+  body .world .left-dock .cart-dock,.left-dock .shopping-list.is-minimized{width:auto;flex:none}
+  .left-dock .cart-dock{flex:none}
+  .left-dock .cart-dock b,.left-dock .is-minimized b{display:none}
+  .left-dock .shopping-list:not(.is-minimized){width:236px}
+  #shopping-list-body{max-height:50dvh}
+  .world .room{inset:176px 0 60px}
+  .world:has(.room:not([hidden])) .touch{display:none}
+  .world:has(.room:not([hidden])) :is(.help-toggle,.worksheet-open){bottom:6px}
+  .world:has(.room:not([hidden])) .worksheet-open{right:76px}
+  body:not(.hud-hidden) .room[hidden]~.left-dock{top:auto;bottom:220px}
+}

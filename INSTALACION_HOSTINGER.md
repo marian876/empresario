@@ -134,6 +134,8 @@ La versión con niveles necesita la tabla `bt_class_settings`. Para una base MyS
 
 Al actualizar archivos de una instalación existente, conservá su `config/database.local.php`: el archivo del paquete es una plantilla y no contiene tus credenciales. Verificá la base con `php scripts/check_database.php`, ingresá como docente en **R → Niveles y panadería**, habilitá el segundo nivel y comprobá el acceso con un alumno. Los cambios no quedan publicados hasta actualizar y verificar el hosting.
 
+Para que el docente pueda desactivar «Reiniciar panadería» en una base MySQL ya existente, importá una vez `database/008_reiniciar_panaderia.sql`. Sin ese paso el juego funciona igual y el reinicio queda activo.
+
 ## Consulta de modelos MakerWorld
 
 El enlace carga los datos públicos del perfil. Para que el modelo 3D se descargue automáticamente, el administrador debe vincular una cuenta Bambu Cloud **una vez** en el servidor. Conectate por SSH, entrá en la carpeta privada que contiene `scripts/` y ejecutá:

@@ -1,0 +1,8 @@
+.in-cart{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:8px 8px 8px 13px;background:#dff0d9;border:2px solid #2f7a50;border-radius:12px;color:#1f5138}
+.in-cart-steps{display:flex;align-items:center;gap:8px}.in-cart-steps b{min-width:22px;text-align:center;font-size:17px}
+.inside main .in-cart button,.in-cart button{min-width:36px;margin:0;padding:7px 11px}
+article:has(.in-cart){outline:3px solid #2f7a50;outline-offset:-3px}
+.cart-owned{display:inline-block;margin:8px 0;padding:8px 13px;border-radius:10px;background:#e4e9df;color:#3f5b49;font-weight:700}
+.inside .notice{position:sticky;top:8px;z-index:3}
+/* Dentro de una ventana el fondo es claro: los títulos y textos sueltos necesitan color oscuro. */
+.inside main .heading :is(h2,p){color:#2b4a39;text-shadow:none}

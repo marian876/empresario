@@ -99,7 +99,7 @@ El botón C abre el carrito del nivel activo desde el barrio; también se puede 
 
 ## Grupos, ranking y seguimiento docente
 
-El botón R abre «Grupo y ranking». El docente crea un grupo con nombre y contraseña,
+«Grupo y ranking» se abre desde el perfil del alumno (atajo: tecla R). El docente crea un grupo con nombre y contraseña,
 y comparte con sus alumnos el código generado. Cada alumno crea su partida con ese
 código, un nombre y una contraseña; luego puede continuarla desde otro dispositivo
 accediendo al mismo servidor. Al unirse por primera vez se conserva el avance de la
@@ -131,7 +131,7 @@ docente y recuperación de una partida desde otra sesión.
 
 ## Niveles en el mismo barrio
 
-El botón **N** permite elegir el nivel. Los locales del otro nivel se ven en la ciudad pero no se pueden visitar hasta seleccionar el nivel correspondiente. En grupos, el docente habilita el nivel 2 en **R → Niveles y panadería** y decide si la panadería continúa activa o se pausa al estar en el nivel 2. Como invitado ambos niveles están habilitados. La panadería comienza con G. 1.000.000 como regalo de egreso. El taller comienza sin dinero nuevo: el alumno puede transferir fondos entre sus negocios y solicitar un crédito simulado. Las partidas anteriores conservan su saldo y sus bienes; el nuevo alquiler comienza a contar cuando se recuperan, sin cobro retroactivo.
+«Elegir nivel» está en el perfil del alumno (atajo: tecla **N**). Los locales del otro nivel se ven en la ciudad pero no se pueden visitar hasta seleccionar el nivel correspondiente. En grupos, el docente habilita el nivel 2 en **R → Niveles y panadería** y decide si la panadería continúa activa o se pausa al estar en el nivel 2. Como invitado ambos niveles están habilitados. La panadería comienza con G. 1.000.000 como regalo de egreso. El taller comienza sin dinero nuevo: el alumno puede transferir fondos entre sus negocios y solicitar un crédito simulado. Las partidas anteriores conservan su saldo y sus bienes; el nuevo alquiler comienza a contar cuando se recuperan, sin cobro retroactivo.
 
 En la panadería, el personal compartido camina entre cocina y puesto. Una apertura recibe clientes gradualmente; si falta atención o producto se registran las oportunidades perdidas. Las opiniones de atención y precio se registran por cliente y la del producto solo cuando se compra. La encuesta es simulada; los porcentajes expresan caritas felices sobre respuestas del aspecto. La persona contratada como gerente repone los ingredientes de la receta seleccionada, con un presupuesto de compras y un costo de gestión de G. 10.000 por reposición; coordina la producción con el equipo contratado y abre el puesto al precio elegido. Necesita horno y planilla revisada; la elaboración y atención se pagan normalmente. La actividad progresa mientras el juego está abierto o al recuperar la partida; no requiere un proceso residente en el servidor.
 

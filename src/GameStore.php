@@ -23,7 +23,8 @@ final class GameStore
             $this->db->exec('CREATE TABLE IF NOT EXISTS classrooms(id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
               CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, classroom_id INTEGER NOT NULL REFERENCES classrooms(id), name TEXT NOT NULL COLLATE NOCASE, password_hash TEXT NOT NULL, game BLOB NOT NULL, summary TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(classroom_id,name));
               CREATE TABLE IF NOT EXISTS school_accounts(student_id INTEGER PRIMARY KEY REFERENCES students(id),email TEXT NOT NULL COLLATE NOCASE UNIQUE,first_name TEXT NOT NULL,last_name TEXT NOT NULL,full_name TEXT NOT NULL);
-              CREATE TABLE IF NOT EXISTS class_settings(classroom_id INTEGER PRIMARY KEY REFERENCES classrooms(id), level2_enabled INTEGER NOT NULL DEFAULT 0, bakery_running INTEGER NOT NULL DEFAULT 0)');
+              CREATE TABLE IF NOT EXISTS class_settings(classroom_id INTEGER PRIMARY KEY REFERENCES classrooms(id), level2_enabled INTEGER NOT NULL DEFAULT 0, bakery_running INTEGER NOT NULL DEFAULT 0, reset_enabled INTEGER NOT NULL DEFAULT 1)');
+            if(!in_array('reset_enabled',array_column($this->db->query('PRAGMA table_info(class_settings)')->fetchAll(PDO::FETCH_ASSOC),'name'),true))$this->db->exec('ALTER TABLE class_settings ADD COLUMN reset_enabled INTEGER NOT NULL DEFAULT 1');
         }else{
             $version=$this->db->query('SELECT version FROM bt_schema_version WHERE version=1')->fetchColumn();
             if(!$version)throw new DomainException('Falta instalar el esquema de la base de datos.');
@@ -57,15 +58,19 @@ final class GameStore
     public function classSettings(int $classId): array
     {
         $table=$this->driver==='mysql'?'bt_class_settings':'class_settings';
-        $q=$this->db->prepare("SELECT level2_enabled,bakery_running FROM {$table} WHERE classroom_id=?");$q->execute([$classId]);
+        $q=$this->db->prepare("SELECT * FROM {$table} WHERE classroom_id=?");$q->execute([$classId]);
         $row=$q->fetch(PDO::FETCH_ASSOC);
-        return ['level2_enabled'=>(bool)($row['level2_enabled']??false),'bakery_running'=>(bool)($row['bakery_running']??false)];
+        return ['level2_enabled'=>(bool)($row['level2_enabled']??false),'bakery_running'=>(bool)($row['bakery_running']??false),
+            // Sin la migración 008 se conserva el comportamiento anterior: se puede reiniciar.
+            'reset_enabled'=>(bool)($row['reset_enabled']??true)];
     }
-    public function saveClassSettings(int $classId,bool $level2,bool $bakery):void
+    public function saveClassSettings(int $classId,bool $level2,bool $bakery,bool $reset=true):void
     {
         $table=$this->driver==='mysql'?'bt_class_settings':'class_settings';
         $sql=$this->driver==='mysql'?"INSERT INTO {$table}(classroom_id,level2_enabled,bakery_running) VALUES(?,?,?) ON DUPLICATE KEY UPDATE level2_enabled=VALUES(level2_enabled),bakery_running=VALUES(bakery_running)":"INSERT INTO {$table}(classroom_id,level2_enabled,bakery_running) VALUES(?,?,?) ON CONFLICT(classroom_id) DO UPDATE SET level2_enabled=excluded.level2_enabled,bakery_running=excluded.bakery_running";
         $q=$this->db->prepare($sql);$q->execute([$classId,(int)$level2,(int)$bakery]);
+        try{$q=$this->db->prepare("UPDATE {$table} SET reset_enabled=? WHERE classroom_id=?");$q->execute([(int)$reset,$classId]);}
+        catch(\PDOException $e){if(!$reset)throw new DomainException('Para desactivar «Reiniciar panadería» falta importar database/008_reiniciar_panaderia.sql.');}
     }
     public function registerStudent(string $code,string $name,string $pass,array $payload,array $summary): array
     {
