@@ -73,14 +73,14 @@ with tempfile.TemporaryDirectory() as sessions:
         made=state()
         assert made['units']==10 and made['materials']['harina_basica']==0 and made['materials']['harina_selecta']==1 and made['materials']['azucar_basica']==0
         actual_page = get('?place=bakery')
-        assert actual_page.index('Depreciación del horno de esta tanda') < actual_page.index('Costo total del lote')
+        assert actual_page.index('Depreciación del horno de esta tanda') < actual_page.index('Costo total de la tanda')
         lot_id = re.search(r'name="lot" value="([a-f0-9]+)"', actual_page).group(1)
         actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B10='=SUMA(B5:B9)', B12='=B10/B11')
         assert '¡Correcto! Las tres fórmulas' in actual
         old_actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B8='=SUMA(B5:B7)+B15+B18', B10='=B8/B9')
         assert '¡Correcto! Las tres fórmulas' in old_actual and 'name="B12"' in old_actual
         invalid_actual = post('bakery', action='practice_cost', lot=lot_id, B5='=SUMA(B2:B4)', B10='=SUMA(B5:B8)', B12='=B10/B11')
-        assert 'Revisá las indicaciones' in invalid_actual
+        assert 'Mirá la ayuda' in invalid_actual
         post('bakery', action='staff_update', staff='separate')
         assert 'equipo contratado debe coincidir' in post('bakery', **recipe)
         post('bakery', action='staff_update', staff='shared')
@@ -105,7 +105,7 @@ with tempfile.TemporaryDirectory() as sessions:
         zero=post('shop',action='sell',lot=lots[0],price=1000000)
         assert 'No hubo interesados' in zero and state()['cash']==cash-10000
         why_zero=get('?place=feedback')
-        assert 'no atrajo interesados' in why_zero and 'no una opinión recibida' in why_zero
+        assert 'no vino nadie' in why_zero and 'Todavía nadie opinó' in why_zero
         post('bakery',action='clock_speed',speed=0)
         post('shop',action='sell',lot=lots[0],price=14000)
         time.sleep(.4);post('map',action='tick');assert state()['cycle']['processed']==0, 'no llegan clientes con el reloj pausado'
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory() as sessions:
         current=state()
         assert current['units']==20 and current['cycle']['unattended']>=1, 'sin atención se pierde la venta'
         why_absent=get('?place=feedback')
-        assert 'porque no había nadie atendiendo' in why_absent and 'no hay opiniones nuevas sobre el producto' in why_absent
+        assert 'porque no había nadie atendiendo' in why_absent and 'no hay opiniones nuevas' in why_absent
         post('shop',action='close_shop')
         post('shop',action='staff_update',staff='separate')
         cash=state()['cash']
@@ -137,7 +137,7 @@ with tempfile.TemporaryDirectory() as sessions:
         time.sleep(4.2);post('map',action='tick');empty=state()
         assert empty['units']==stock_before and empty['cycle']['no_stock']>=1, 'si no se ofrece producto se van sin comprar'
         why_empty=get('?place=feedback')
-        assert 'No había producto' in why_empty and 'el puesto sin producto' in why_empty
+        assert 'No había galletitas' in why_empty and 'el puesto sin galletitas' in why_empty
         assert 'Encuesta de clientes' in get('?place=shop')
         print('Pruebas de requisito de planilla y tandas: correctas')
     finally:

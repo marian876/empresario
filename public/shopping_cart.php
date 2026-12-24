@@ -4,8 +4,8 @@ if(!isset($cartBusiness,$cartRows,$cartBalance)) { http_response_code(403);exit;
 $cartH=static fn(string $v):string=>htmlspecialchars($v,ENT_QUOTES,'UTF-8');
 $cartM=static fn(int $v):string=>'G. '.number_format($v,0,',','.');
 ?>
-<section class="panel shopping-cart"><span class="eyebrow">REVISÁ ANTES DE PAGAR</span><h2>Tu carrito · <?= $cartBusiness==='bakery'?'Panadería':'Taller 3D' ?></h2><p>Agregar productos no gasta dinero. Este carrito se paga con el dinero <?= $cartBusiness==='bakery'?'de la panadería':'del taller 3D' ?>; los precios se revisan al pagar.</p>
-<?php if(!$cartRows): ?><p>Tu carrito está vacío. Visitá una tienda y agregá productos.</p><?php else: ?>
+<section class="panel shopping-cart"><span class="eyebrow">REVISÁ ANTES DE PAGAR</span><h2>Tu carrito · <?= $cartBusiness==='bakery'?'Panadería':'Taller 3D' ?></h2><p>Todavía no gastaste nada: se descuenta <?= $cartBusiness==='bakery'?'de la panadería':'del taller 3D' ?> cuando pagás.</p>
+<?php if(!$cartRows): ?><p>Está vacío. Visitá una tienda.</p><?php else: ?>
 <div class="history-table"><table><thead><tr><th>Producto</th><th>Precio unitario</th><th>Cantidad</th><th>Subtotal</th><th>Acciones</th></tr></thead><tbody>
 <?php foreach($cartRows as $line): ?><tr><td><?= $cartH($line['name']) ?></td><td><?= $cartM((int)$line['price']) ?></td><td><form method="post" class="cart-quantity"><input type="hidden" name="place" value="cart"><input type="hidden" name="line" value="<?= $cartH($line['key']) ?>"><input type="number" name="quantity" min="1" max="<?= $line['single']?1:20 ?>" step="1" value="<?= (int)$line['qty'] ?>" aria-label="Cantidad de <?= $cartH($line['name']) ?>" required><button name="action" value="cart_set">Actualizar</button></form></td><td><?= $cartM((int)$line['subtotal']) ?></td><td><form method="post"><input type="hidden" name="place" value="cart"><input type="hidden" name="line" value="<?= $cartH($line['key']) ?>"><button class="secondary" name="action" value="cart_remove">Quitar</button></form></td></tr><?php endforeach; ?>
 </tbody></table></div>
