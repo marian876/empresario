@@ -6,9 +6,10 @@ $where=$hired==='shared'?\BusinessTycoon\ShopSimulation::location($_SESSION['wor
 $moveTo=$place==='shop'?'shop':'bakery';
 ob_start(); ?>
 <form method="post" class="sale-form"><input type="hidden" name="place" value="<?= esc($place) ?>"><label for="staff-choice">Elegí el equipo para ambos locales</label><select id="staff-choice" name="staff"><?php foreach($staffOptions as $key=>$option): ?><option value="<?= esc($key) ?>" <?= $hired===$key?'selected':'' ?>><?= esc($option['name']) ?> · atender <?= money($option['sales']) ?>/apertura · hasta <?= $option['capacity'] ?> clientes</option><?php endforeach; ?></select><button name="action" value="staff_update"><?= $isHired?'Cambiar equipo':'Contratar equipo' ?></button></form>
+<p>Contratar no cuesta: pagás cuando cocina y cuando atiende.</p>
 <p>Para cocinar, el equipo de la <a href="?place=costs&amp;return=<?= esc($place) ?>">planilla</a> debe coincidir con el contratado.</p>
 <details class="why"><summary>¿Por qué?</summary><p>Una persona cocina o atiende, no las dos cosas a la vez, y llega a 8 clientes por apertura. Dos personas llegan a 15.</p>
-<p><strong>Preparar</strong> se paga por tanda: es parte del costo de las galletitas. <strong>Atender</strong> se paga por apertura, vendas o no: es un gasto de venta. Contratar o cambiar de equipo es gratis.</p></details>
+<p><strong>Cocinar</strong> se paga por tanda: es parte del costo de las galletitas. <strong>Atender</strong> se paga por apertura, vendas o no: es un gasto de venta.</p></details>
 <?php $staffForm=(string)ob_get_clean(); ?>
 <section class="summary staffing"><h2><?= $isHired?'Tu equipo':'Contratá a tu equipo' ?></h2>
 <?php if(!$isHired): ?><p>¿Una persona para todo o una para cada tarea?</p><?= $staffForm ?>

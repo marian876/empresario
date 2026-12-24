@@ -16,3 +16,5 @@
 .sheet-formula{display:block;padding:0 8px 6px;font-size:12px;text-align:right;overflow-wrap:anywhere}.sheet-formula[hidden]{display:none}
 .cost-sheet .sheet-edit input::placeholder{color:#5c4a12;opacity:1}
 .cost-sheet .calc-help{margin-top:6px}.cost-sheet .calc-help>summary{display:inline-block;list-style:none;padding:5px 12px;border:2px solid #d9ccf2;border-radius:14px;background:#fff;font-size:13px}.calc-help>summary::-webkit-details-marker{display:none}.calc-help[open]>summary{background:#e6dcfa}.calc-help p{margin:8px 0 2px;line-height:1.45}
+
+.cost-sheet .sheet-block td{padding:12px 14px;background:#ddd0f7;color:#3f2a63}.sheet-block b{display:block;font-size:16px}.sheet-block span{display:block;margin-top:2px;font-size:13px}

@@ -56,8 +56,8 @@ with tempfile.TemporaryDirectory() as folder:
         # La lista no se pierde al cambiar la simulación ni al guardar con errores.
         act('costs',action='plan_update',**(plan|{'harina':'harina_selecta'}))
         kept=state();assert kept['worksheet_ready'] is False and kept['shopping_list']['outdated'] and 'harina_basica' in status(), 'la lista anterior sigue visible'
-        act('costs',action='plan_update',**plan);save=dict(B5='=SUMA(B2:B4)',B10='=B8/B9',B19='=SUMA(B11:B18)',B20='=SUMA(B5:B7)+B10+B19',B22='=B20/B21',B25='=B20+B23*B24',B26='=B25/B21')
-        act('costs',action='practice_plan',**(save|{'B5':'=1'}));assert state()['shopping_list'] is not None
+        act('costs',action='plan_update',**plan);save=dict(layout='3',B4='=B2/B3',B13='=SUMA(B5:B12)',B17='=SUMA(B14:B16)',B20='=B4+B13+SUMA(B17:B19)',B22='=B20/B21',B25='=B20+B23*B24',B26='=B25/B21')
+        act('costs',action='practice_plan',**(save|{'B17':'=1'}));assert state()['shopping_list'] is not None
         assert '>Guardar</button>' in act('costs',action='practice_plan',**save) and state()['shopping_list']['outdated'] is False
         # Total y pago dentro de la tienda; nada de eso con el carrito vacío.
         assert 'pay-bar' not in get(student,'index.php?place=market&inside=1')[1] and state()['cart_count']==0

@@ -1,4 +1,4 @@
-import { assessWorksheet } from './worksheet-calc.mjs?v=20261220-orden2';
+import { assessWorksheet } from './worksheet-calc.mjs?v=20261224-bloques';
 import { canInsertReference, insertAt, referenceRange, functionSuggestions, formatSheetMoney, parseSheetValue, nextFormulaIndex } from './worksheet-interaction.mjs?v=20261220-formato';
 
 const bar = document.querySelector('#formula-bar'), label = document.querySelector('#cell-label');

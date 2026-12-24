@@ -18,7 +18,14 @@ $formulae=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7+B15+B18','B10'=>'=B8/B9','B13'=
 $sheet=['formulae'=>$formulae,'signature'=>$description['signature'],'validation'=>WorksheetCalculator::validate($formulae,$description['costs'],$description['energy'],10,$description['productionLabor'],$description['salesLabor'],$description['openings'],$description['depreciation'],$description['equipmentAmounts'])];
 verify(ProductionPlanning::ready($description,$sheet),'se acepta la planilla anterior validada');
 $migrated=ProductionPlanning::migrateWorksheet($sheet,$description);
-verify(($migrated['layout']??0)===2 && $migrated['formulae']['B10']==='=B8/B9' && $migrated['formulae']['B19']==='=SUMA(B11:B18)' && $migrated['formulae']['B20']==='=B5+B6+B7+B10+B19','traduce fórmulas y referencias anteriores');
+verify(($migrated['layout']??0)===3 && $migrated['formulae']['B4']==='=B2/B3' && $migrated['formulae']['B13']==='=SUMA(B5:B12)' && $migrated['formulae']['B20']==='=B17+B18+B19+B4+B13','traduce fórmulas y referencias anteriores');
+$second=['B5'=>'=SUMA(B2:B4)','B10'=>'=$B$8/B9','B19'=>'=SUMA(B11:B18)','B20'=>'=SUMA(B5:B7)+B10+B19','B22'=>'=B20/B21','B25'=>'=B20+B23*B24','B26'=>'=B25/B21'];
+$blocks=['layout'=>2,'formulae'=>$second,'signature'=>$description['signature'],'validation'=>['valid'=>true]];
+verify(ProductionPlanning::ready($description,$blocks),'la planilla completa del orden anterior sigue aprobada');
+$moved=ProductionPlanning::migrateWorksheet($blocks,$description);
+verify($moved['formulae']['B4']==='=$B$2/B3' && $moved['formulae']['B17']==='=SUMA(B14:B16)' && $moved['formulae']['B20']==='=SUMA(B17:B19)+B4+B13' && ProductionPlanning::migrateWorksheet($moved,$description)===$moved,'pasa a los bloques una sola vez');
+$blocks['formulae']['B20']='=SUMA(B5:B7)+B10';$wrong=ProductionPlanning::migrateWorksheet($blocks,$description);
+verify(isset($wrong['validation']['errors']['B20'])&&!ProductionPlanning::ready($description,$blocks),'un error del orden anterior se marca en su celda nueva');
 verify($migrated['legacy_formulae']===$formulae && ProductionPlanning::ready($description,$migrated),'conserva fórmulas originales y aprobación');
 $partial=$sheet;$partial['formulae']['B8']='=B5-B6+B7';$partial['validation']['valid']=false;
 $converted=ProductionPlanning::migrateWorksheet($partial,$description);

@@ -90,11 +90,11 @@ export function assessWorksheet(given, formulas, layout = 'legacy') {
     B13:'=B8+B11*B12', B14:'=B13/B9'
   };
   const planExamples = {
-    B5:'=SUMA(B2:B4)', B10:'=B8/B9', B19:'=SUMA(B11:B18)',
-    B20:'=SUMA(B5:B7)+B10+B19', B22:'=B20/B21',
+    B4:'=B2/B3', B13:'=SUMA(B5:B12)', B17:'=SUMA(B14:B16)',
+    B20:'=B4+B13+SUMA(B17:B19)', B22:'=B20/B21',
     B25:'=B20+B23*B24', B26:'=B25/B21'
   };
-  const values = calculateWorksheet(given, formulas), expected = calculateWorksheet(given, layout === 'plan2' ? planExamples : layout === 'actual2' ? {B5:'=SUMA(B2:B4)',B10:'=SUMA(B5:B9)',B12:'=B10/B11'} : examples);
+  const values = calculateWorksheet(given, formulas), expected = calculateWorksheet(given, layout === 'plan3' ? planExamples : layout === 'actual3' ? {B7:'=SUMA(B4:B6)',B10:'=SUMA(B2:B3)+SUMA(B7:B9)',B12:'=B10/B11'} : examples);
   for (const [name, result] of Object.entries(values)) {
     if (result.error || !expected[name] || expected[name].error) continue;
     if (JSON.stringify(result.references) !== JSON.stringify(expected[name].references))
