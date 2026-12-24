@@ -69,8 +69,9 @@ conservan calidad media y el inventario anterior puede utilizarse en la cocina.
 
 El mercado es determinista y configurable en `src/MarketRules.php`. La preferencia
 estimada sin balanza es 50 %, 70 % o 90 %, respectivamente; al usar balanza se suman 10 puntos porcentuales. No representa una encuesta real. El
-precio se compara con una referencia según la calidad. Los clientes se calculan con
-una base por precio más ajustes por calidad y percepción, dentro de 0–15; las ventas
+precio se compara con una referencia según la calidad. Llegan dos tipos de
+clientes (máximo 15): los que buscan precio miran solo el importe y los que buscan calidad
+pagan más hasta un límite; desde una vez y media la referencia no compra nadie. Las ventas
 están limitadas por el inventario y la capacidad del equipo contratado. El último resultado se conserva en la sesión.
 
 El botón P permite abrir «Mi planilla» y simular combinaciones para consultar costos
@@ -103,8 +104,8 @@ El botón C abre el carrito del nivel activo desde el barrio; también se puede 
 y comparte con sus alumnos el código generado. Cada alumno crea su partida con ese
 código, un nombre y una contraseña; luego puede continuarla desde otro dispositivo
 accediendo al mismo servidor. Al unirse por primera vez se conserva el avance de la
-partida de invitado. El ranking compara paquetes vendidos y usa ingresos como
-desempate. La vista docente, accesible con la contraseña del grupo, muestra el estado
+partida de invitado. El ranking ordena por ganancia; quienes todavía no vendieron
+quedan al final. La vista docente, accesible con la contraseña del grupo, muestra el estado
 de la planilla, tandas, ingredientes, ventas y resultados. El ranking se actualiza
 cada cinco segundos; el detalle docente se actualiza al recargar el panel.
 
