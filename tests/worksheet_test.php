@@ -18,4 +18,9 @@ $plan=['B5'=>'=SUMA(B2:B4)','B8'=>'=B5+B6+B7','B10'=>'=B8/B9','B13'=>'=B8+B11*B1
 $v=WorksheetCalculator::validate($plan,[30000,18000,35000],20000,10,30000,10000,2);
 checkSheet($v['valid'] && $v['results']['B8']===133000.0 && $v['results']['B14']===15300.0,'plan con mano de obra y dos aperturas');
 $plan['B13']='=B8+B11';checkSheet(!WorksheetCalculator::validate($plan,[30000,18000,35000],20000,10,30000,10000,2)['valid'],'no omitir aperturas de atención');
+$actual=WorksheetCalculator::migrateActual(['layout'=>2,'formulae'=>['B5'=>'=SUMA(B2:B4)','B10'=>'=suma(B5:B9)','B12'=>'=B10/B11']]);
+checkSheet($actual['layout']===3&&$actual['formulae']===['B7'=>'=SUMA(B4:B6)','B10'=>'=suma(B2:B3;B7:B9)','B12'=>'=B10/B11'],'un rango separado por los bloques se parte en dos');
+checkSheet(WorksheetCalculator::validateActual($actual['formulae'],[5000,9300,13800],8000,10,44000,522,108)['valid'],'la planilla guardada de la tanda sigue correcta');
+$first=WorksheetCalculator::migrateActual(['formulae'=>['B5'=>'=SUMA(B2:B4)','B8'=>'=SUMA(B5:B7)+B15+B18','B10'=>'=B8/B9']]);
+checkSheet(WorksheetCalculator::validateActual($first['formulae'],[5000,9300,13800],8000,10,44000,522,108)['valid'],'la primera versión de la planilla también');
 echo "Pruebas de planilla: correctas\n";

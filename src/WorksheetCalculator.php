@@ -114,21 +114,21 @@ final class WorksheetCalculator
         }
         return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
     }
-    /** Planilla de estimación ordenada por dependencias: primero los datos y subtotales. */
+    /** Planilla de estimación en bloques: depreciaciones (2 a 13), ingredientes y adicionales (14 a 18), mano de obra (19), costo de la tanda (20 a 22) y venta (23 a 26). */
     public static function validatePlan(array $formulae, array $description): array
     {
         $d=$description['depreciation'];$amounts=$description['equipmentAmounts'];
         if(count($amounts)!==8)throw new DomainException('Los datos de equipos no están completos.');
-        $cells=['B2'=>$description['costs'][0],'B3'=>$description['costs'][1],'B4'=>$description['costs'][2],
-            'B6'=>$description['energy'],'B7'=>$description['productionLabor'],'B8'=>$d['base'],'B9'=>$d['life'],
+        $cells=['B2'=>$d['base'],'B3'=>$d['life'],'B14'=>$description['costs'][0],'B15'=>$description['costs'][1],'B16'=>$description['costs'][2],
+            'B18'=>$description['energy'],'B19'=>$description['productionLabor'],
             'B21'=>10,'B23'=>$description['salesLabor'],'B24'=>$description['openings']];
-        $equipmentRefs=[];foreach(array_values($amounts) as $i=>$amount){$ref='B'.(11+$i);$cells[$ref]=$amount;$equipmentRefs[]=$ref;}
+        $equipmentRefs=[];foreach(array_values($amounts) as $i=>$amount){$ref='B'.(5+$i);$cells[$ref]=$amount;$equipmentRefs[]=$ref;}
         $total=array_sum($description['costs'])+$description['energy']+$description['productionLabor']+$d['amount']+array_sum($amounts);
         $targets=[
-            'B5'=>[['B2','B3','B4'],array_sum($description['costs'])],
-            'B10'=>[['B8','B9'],$d['amount']],
-            'B19'=>[$equipmentRefs,array_sum($amounts)],
-            'B20'=>[['B5','B6','B7','B10','B19'],$total],
+            'B4'=>[['B2','B3'],$d['amount']],
+            'B13'=>[$equipmentRefs,array_sum($amounts)],
+            'B17'=>[['B14','B15','B16'],array_sum($description['costs'])],
+            'B20'=>[['B4','B13','B17','B18','B19'],$total],
             'B22'=>[['B20','B21'],$total/10],
             'B25'=>[['B20','B23','B24'],$total+$description['salesLabor']*$description['openings']],
             'B26'=>[['B25','B21'],($total+$description['salesLabor']*$description['openings'])/10],
@@ -145,24 +145,47 @@ final class WorksheetCalculator
         return ['valid'=>!$errors,'errors'=>$errors,'results'=>$results];
     }
 
+    /** Lleva fórmulas guardadas a otro orden de filas. Un rango que queda separado se parte en varios, unidos con punto y coma. */
+    public static function reorder(array $formulae, array $rows): array
+    {
+        $new=[];
+        foreach($formulae as $cell=>$formula){
+            if(!is_string($formula))continue;
+            $row=(int)substr((string)$cell,1);
+            $new['B'.($rows[$row]??$row)]=preg_replace_callback('/(?<![A-Za-z0-9_])(\$?[Bb]\$?)([0-9]+)(?:(\s*:\s*)(\$?[Bb]\$?)([0-9]+))?(?![0-9])/u',static function(array $m)use($rows):string{
+                $at=static fn(string $row):int=>$rows[(int)$row]??(int)$row;
+                if(!isset($m[5]))return $m[1].$at($m[2]);
+                if((int)$m[2]>(int)$m[5]||(int)$m[5]>26)return $m[0];
+                $targets=array_map(static fn(int $row):int=>$rows[$row]??$row,range((int)$m[2],(int)$m[5]));sort($targets);
+                $runs=[];foreach($targets as $row){$last=array_key_last($runs);if($last!==null&&$runs[$last][1]===$row-1)$runs[$last][1]=$row;else $runs[]=[$row,$row];}
+                return implode(';',array_map(static fn(array $run):string=>$run[0]===$run[1]?'B'.$run[0]:'B'.$run[0].':B'.$run[1],$runs));
+            },$formula);
+        }
+        return $new;
+    }
+
     public static function migrateActual(?array $worksheet): ?array
     {
-        if(!$worksheet || ($worksheet['layout']??1)===2)return $worksheet;
+        if(!$worksheet || ($worksheet['layout']??1)===3)return $worksheet;
+        if(($worksheet['layout']??1)===2){
+            $worksheet['formulae']=self::reorder($worksheet['formulae']??[],[2=>4,3=>5,4=>6,5=>7,6=>8,7=>9,8=>2,9=>3]);
+            $worksheet['layout']=3;unset($worksheet['validation']);return $worksheet;
+        }
         $map=['B5'=>'B5','B8'=>'B10','B9'=>'B11','B10'=>'B12','B15'=>'B8','B18'=>'B9'];$new=[];
         foreach(($worksheet['formulae']??[]) as $cell=>$formula){
             if(!isset($map[$cell])||!is_string($formula))continue;
             $new[$map[$cell]]=preg_replace_callback('/(?<![A-Za-z0-9_])(\$?[Bb]\$?)([0-9]+)(?![0-9])/u',static function($m)use($map){$key='B'.$m[2];return isset($map[$key])?$m[1].substr($map[$key],1):$m[0];},$formula);
         }
         $worksheet['legacy_formulae']=$worksheet['formulae']??[];$worksheet['formulae']=$new;$worksheet['layout']=2;
-        return $worksheet;
+        return self::migrateActual($worksheet);
     }
 
     public static function validateActual(array $formulae, array $costs, int $indirect, int $units, int $labor, int $ovenDepreciation, int $equipmentDepreciation): array
     {
         if(count($costs)!==3||$units<=0)throw new DomainException('Los datos del lote no están completos.');
-        $cells=['B2'=>$costs[0],'B3'=>$costs[1],'B4'=>$costs[2],'B6'=>$indirect,'B7'=>$labor,'B8'=>$ovenDepreciation,'B9'=>$equipmentDepreciation,'B11'=>$units];
+        $cells=['B2'=>$ovenDepreciation,'B3'=>$equipmentDepreciation,'B4'=>$costs[0],'B5'=>$costs[1],'B6'=>$costs[2],'B8'=>$indirect,'B9'=>$labor,'B11'=>$units];
         $total=array_sum($costs)+$indirect+$labor+$ovenDepreciation+$equipmentDepreciation;
-        $targets=['B5'=>[['B2','B3','B4'],array_sum($costs)],'B10'=>[['B5','B6','B7','B8','B9'],$total],'B12'=>[['B10','B11'],$total/$units]];
+        $targets=['B7'=>[['B4','B5','B6'],array_sum($costs)],'B10'=>[['B2','B3','B7','B8','B9'],$total],'B12'=>[['B10','B11'],$total/$units]];
         $results=[];$errors=[];foreach($targets as $cell=>[$refs,$expected]){
             try{$value=self::evaluate((string)($formulae[$cell]??''),$cells);sort($refs);
                 if($value['references']!==$refs)throw new DomainException('Revisá qué celdas utilizaste.');

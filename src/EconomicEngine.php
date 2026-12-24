@@ -172,7 +172,7 @@ final class EconomicEngine
                 $equipmentDetails[$name]=$this->wearAsset($s['assets'][$assetIndex],$life,$batches);$equipmentDepreciation=$this->add($equipmentDepreciation,$equipmentDetails[$name]);
             }
             $cashCost=$this->add($indirect,$labor);
-            if ($s['cash'] < $cashCost) throw new DomainException('Saldo insuficiente para los costos adicionales y la mano de obra de elaboración.');
+            if ($s['cash'] < $cashCost) throw new DomainException('Saldo insuficiente para los costos adicionales y el pago por cocinar.');
             $s['cash'] -= $cashCost;
             $total = $this->add($this->add($this->add($this->add($direct, $indirect),$labor),$depreciation),$equipmentDepreciation);
             $s['lots'][$requestId] = ['product' => $product, 'quantity' => $quantity, 'value' => $total];
